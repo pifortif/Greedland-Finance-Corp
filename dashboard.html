@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Espace Sécurisé | Greedland Finance Corp</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+  <header>
+    <div class="logo">GREEDLAND <span>PORTAL</span></div>
+    <div>
+      <span id="user-badge" style="margin-right: 1rem; font-size: 0.9rem; color: var(--gold);"></span>
+      <button class="btn-sm btn-outline" onclick="logout()">Déconnexion</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Message si compte en attente de validation -->
+    <div id="pending-screen" class="card hidden" style="text-align: center; padding: 3rem;">
+      <h2 style="color: var(--warning);">Dossier en cours de vérification</h2>
+      <p style="color: var(--muted); max-width: 500px; margin: 1rem auto;">
+        Bienvenue chez <strong>Greedland Finance Corp</strong>. Un conseiller doit valider votre identité RP avant de vous ouvrir l'accès aux demandes de prêts.
+      </p>
+    </div>
+
+    <!-- Interface principale une fois validé -->
+    <div id="main-app" class="hidden">
+      <div class="tabs" id="nav-tabs">
+        <button class="tab-btn active" onclick="showSection('sec-client')">Mes Prêts & Demandes</button>
+        <button class="tab-btn hidden" id="tab-staff" onclick="showSection('sec-staff')">Gestion Clients & Prêts</button>
+        <button class="tab-btn hidden" id="tab-vip" onclick="showSection('sec-vip')" style="border-color: #ef4444; color: #fca5a5;">Gestion d'Actifs Privés</button>
+        <button class="tab-btn hidden" id="tab-admin" onclick="showSection('sec-admin')">Administration & Taux</button>
+      </div>
+
+      <!-- SECTION 1 : ESPACE CLIENT -->
+      <div id="sec-client" class="app-section">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Nouvelle demande de prêt</h2>
+            <form id="form-new-loan">
+              <label>Formule de prêt</label>
+              <select id="loan-type" required></select>
+              <label>Montant demandé ($)</label>
+              <input type="number" id="loan-amount" min="1000" required>
+              <label>Durée (en jours réels = mois RP)</label>
+              <input type="number" id="loan-days" min="1" required>
+              <div class="sim-result" id="loan-preview">Sélectionnez vos paramètres...</div>
+              <button type="submit">Envoyer la demande</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Synthèse de votre compte</h2>
+            <div id="client-stats" style="margin-top: 1rem;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Mes prêts en cours, en attente et historique</h2>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Formule</th>
+                  <th>Capital</th>
+                  <th>Total à rendre</th>
+                  <th>Mensualité RP / Jour</th>
+                  <th>Progression (Mois RP)</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody id="client-loans-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2 : ESPACE EMPLOYÉ & STAFF -->
+      <div id="sec-staff" class="app-section hidden">
+        <div class="card">
+          <h2>Comptes clients en attente de validation</h2>
+          <table>
+            <thead><tr><th>Nom RP</th><th>Identifiant</th><th>Action</th></tr></thead>
+            <tbody id="staff-users-table"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Demandes de prêts en attente</h2>
+          <table>
+            <thead><tr><th>Client</th><th>Formule</th><th>Montant</th><th>Total (+Intérêts)</th><th>Durée</th><th>Décision</th></tr></thead>
+            <tbody id="staff-pending-loans"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Suivi des remboursements quotidiens (1 clic = 1 jour réel / 1 mois RP payé)</h2>
+          <table>
+            <thead><tr><th>Client</th><th>Mensualité / Jour</th><th>Avancement</th><th>Reste à payer</th><th>Action</th></tr></thead>
+            <tbody id="staff-active-loans"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 3 : ESPACE SECRET BLANCHIMENT -->
+      <div id="sec-vip" class="app-section hidden">
+        <div class="card secret-zone">
+          <h2 style="color: #fca5a5;">Opérations Off-Shore & Blanchiment</h2>
+          <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">
+            Commission actuelle de traitement : <strong id="display-launder-rate" style="color: var(--gold);">--</strong> %
+          </p>
+
+          <div id="illegal-staff-controls" class="hidden" style="margin-bottom: 2rem; border-bottom: 1px solid #7f1d1d; padding-bottom: 1.5rem;">
+            <h3>Enregistrer un dépôt d'argent sale</h3>
+            <form id="form-launder" class="grid-2">
+              <div>
+                <label>Client VIP</label>
+                <select id="launder-client" required></select>
+              </div>
+              <div>
+                <label>Montant sale déposé ($)</label>
+                <input type="number" id="launder-amount" min="1000" required>
+              </div>
+              <button type="submit" class="btn-danger">Valider le dépôt</button>
+            </form>
+          </div>
+
+          <table>
+            <thead>
+              <tr><th>Client</th><th>Argent Sale</th><th>Commission</th><th>Argent Propre à rendre</th><th>Statut</th><th>Action</th></tr>
+            </thead>
+            <tbody id="launder-table"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 4 : ADMINISTRATION PATRON -->
+      <div id="sec-admin" class="app-section hidden">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Créer un nouveau type de prêt</h2>
+            <form id="form-create-type">
+              <label>Nom de la formule (ex: Prêt Véhicule Luxe)</label>
+              <input type="text" id="type-nom" required>
+              <label>Taux d'intérêt (%)</label>
+              <input type="number" id="type-taux" step="0.1" required>
+              <label>Durée max (jours réels / mois RP)</label>
+              <input type="number" id="type-duree" value="45" required>
+              <label>Montant maximum ($)</label>
+              <input type="number" id="type-max" value="500000" required>
+              <button type="submit">Ajouter au catalogue</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Commission Blanchiment & Rôles</h2>
+            <form id="form-update-commission">
+              <label>Taux de commission blanchiment (%)</label>
+              <input type="number" id="admin-comm-rate" step="0.5" required>
+              <button type="submit">Mettre à jour la commission</button>
+            </form>
+            <hr style="border-color: var(--border); margin: 1.5rem 0;">
+            <h3>Modifier le rôle d'un membre</h3>
+            <form id="form-update-role">
+              <label>Sélectionner le joueur</label>
+              <select id="admin-user-select"></select>
+              <label>Nouveau rôle</label>
+              <select id="admin-role-select">
+                <option value="Client_Legal">Client Légal</option>
+                <option value="Client_VIP">Client VIP (Accès Blanchiment)</option>
+                <option value="Employe_Standard">Employé Standard (Légal uniquement)</option>
+                <option value="Associe_Illegal">Associé Illégal (Légal + Blanchiment)</option>
+                <option value="Patron">Patron (Accès Total)</option>
+              </select>
+              <button type="submit">Appliquer le rôle</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Catalogue des types de prêts actifs</h2>
+          <table>
+            <thead><tr><th>Formule</th><th>Taux</th><th>Durée Max</th><th>Plafond</th><th>Action</th></tr></thead>
+            <tbody id="admin-types-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
