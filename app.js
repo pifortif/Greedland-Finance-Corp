@@ -122,7 +122,7 @@ async function loadAllData(isStaff, isVIP, isPatron) {
   if (params) globalSettings = params;
 
   setupClientSection();
-  if (isStaff) await ;
+  if (isStaff) await setupStaffSection();
   if (isVIP) await setupVIPSection();
   if (isPatron) await setupAdminSection();
 }
