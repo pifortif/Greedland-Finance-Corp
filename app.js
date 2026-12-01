@@ -1,5 +1,5 @@
-const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co/rest/v1/';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZWtoZnNkeHR2bXF5ZnZ6ZmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDczNjQsImV4cCI6MjExMTcyMzM2NH0.oGWYfeFzleSSK_YRV4n1-47I-s1ERh133WeGJBWXies';
+const SUPABASE_URL = 'TON_PROJECT_URL';
+const SUPABASE_KEY = 'TA_CLE_ANON_PUBLIC';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
@@ -58,14 +58,14 @@ function showAuthMsg(txt) {
 document.getElementById('form-register')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const nom = document.getElementById('reg-nom').value.trim();
-  const id = document.getElementById('reg-id').value.trim().toLowerCase();
   const password = document.getElementById('reg-pass').value;
+  const tempId = 'attente.' + Math.floor(100000 + Math.random() * 900000);
 
-  const { data, error } = await db.auth.signUp({ email: toEmail(id), password });
+  const { data, error } = await db.auth.signUp({ email: toEmail(tempId), password });
   if (error) return showAuthMsg("Erreur : " + error.message);
 
-  await db.from('profils').insert({ id: data.user.id, nom_rp: nom, identifiant: id, role: 'Client_Legal', statut_compte: 'En attente' });
-  showAuthMsg("Compte créé ! Un employé doit maintenant valider votre dossier avant votre connexion.");
+  await db.from('profils').insert({ id: data.user.id, nom_rp: nom, identifiant: 'En attente', role: 'Client_Legal', statut_compte: 'En attente' });
+  showAuthMsg("Demande envoyée ! Un conseiller va valider votre compte et vous transmettre votre identifiant (prenom.nom).");
   e.target.reset();
 });
 
@@ -199,18 +199,23 @@ async function setupClientSection() {
 // --- STAFF ---
 async function setupStaffSection() {
   const { data: pendingUsers } = await db.from('profils').select('*').eq('statut_compte', 'En attente');
-  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).map(u => `
-    <tr><td>${u.nom_rp}</td><td>${u.identifiant}</td>
-    <td><button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Valider</button>
-    <button class="btn-sm btn-danger" onclick="validateUser('${u.id}', 'Refusé')">Refuser</button></td></tr>
-  `).join('');
+  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).map(u => {
+    const suggestion = u.nom_rp.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, '.');
+    return `<tr>
+      <td>${u.nom_rp}</td>
+      <td><input type="text" id="id-input-${u.id}" value="${suggestion}" style="padding:0.4rem; width:160px;"></td>
+      <td>
+        <button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Valider & Attribuer</button>
+        <button class="btn-sm btn-danger" onclick="validateUser('${u.id}', 'Refusé')">Refuser</button>
+      </td>
+    </tr>`;
+  }).join('');
 
   const { data: allLoans } = await db.from('prets_legaux').select('*, profils(nom_rp), types_prets(nom)');
   document.getElementById('staff-pending-loans').innerHTML = (allLoans || []).filter(l => l.statut === 'En attente').map(l => `
-    <tr><td>${l.profils?.nom_rp}</td><td>${l.types_prets?.nom}</td><td>${fmt(l.montant_prete)}</td>
+      <tr><td>${l.profils?.nom_rp}</td><td>${l.types_prets?.nom}</td><td>${fmt(l.montant_prete)}</td>
     <td>${fmt(l.montant_total_a_rembourser)}</td><td>${l.duree_jours_reels}j</td>
     <td><button class="btn-sm btn-success" onclick="updateLoanStatus('${l.id}', 'En cours')">Accepter</button>
-
     <button class="btn-sm btn-danger" onclick="updateLoanStatus('${l.id}', 'Refusé')">Refuser</button></td></tr>
   `).join('');
 
@@ -223,7 +228,16 @@ async function setupStaffSection() {
 }
 
 async function validateUser(id, statut) {
-  await db.from('profils').update({ statut_compte: statut }).eq('id', id);
+  if (statut === 'Refusé') {
+    await db.from('profils').update({ statut_compte: 'Refusé' }).eq('id', id);
+    return location.reload();
+  }
+  const chosenId = document.getElementById(`id-input-${id}`).value.trim().toLowerCase();
+  if (!chosenId.includes('.')) return alert("L'identifiant doit être au format prenom.nom");
+
+  const { error } = await db.rpc('attribuer_identifiant_client', { target_user_id: id, nouvel_identifiant: chosenId });
+  if (error) return alert("Erreur : " + error.message);
+  alert(`Compte validé ! Identifiant attribué au client : ${chosenId}`);
   location.reload();
 }
 
