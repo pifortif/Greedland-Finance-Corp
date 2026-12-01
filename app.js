@@ -122,7 +122,7 @@ async function loadAllData(isStaff, isVIP, isPatron) {
   if (params) globalSettings = params;
 
   setupClientSection();
-  if (isStaff) await setupStaffSection();
+  if (isStaff) await ;
   if (isVIP) await setupVIPSection();
   if (isPatron) await setupAdminSection();
 }
@@ -201,18 +201,17 @@ async function setupClientSection() {
 
 // --- STAFF ---
 async function setupStaffSection() {
-  const { data: pendingUsers } = await db.from('profils').select('*').eq('statut_compte', 'En attente');
-  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).map(u => {
-    const suggestion = u.nom_rp.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, '.');
-    return `<tr>
+ const { data: pendingUsers } = await db.from('profils').select('*').eq('statut_compte', 'En attente');
+  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).map(u => `
+    <tr>
       <td>${u.nom_rp}</td>
-      <td><input type="text" id="id-input-${u.id}" value="${suggestion}" style="padding:0.4rem; width:160px;"></td>
+      <td><span class="badge badge-wait">Génération auto (C-xxxx)</span></td>
       <td>
-        <button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Valider & Attribuer</button>
+        <button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Valider & Générer C-xxxx</button>
         <button class="btn-sm btn-danger" onclick="validateUser('${u.id}', 'Refusé')">Refuser</button>
       </td>
-    </tr>`;
-  }).join('');
+    </tr>
+  `).join('');
 
   const { data: allLoans } = await db.from('prets_legaux').select('*, profils(nom_rp), types_prets(nom)');
   document.getElementById('staff-pending-loans').innerHTML = (allLoans || []).filter(l => l.statut === 'En attente').map(l => `
@@ -235,12 +234,9 @@ async function validateUser(id, statut) {
     await db.from('profils').update({ statut_compte: 'Refusé' }).eq('id', id);
     return location.reload();
   }
-  const chosenId = document.getElementById(`id-input-${id}`).value.trim().toLowerCase();
-  if (!chosenId.includes('.')) return alert("L'identifiant doit être au format prenom.nom");
-
-  const { error } = await db.rpc('attribuer_identifiant_client', { target_user_id: id, nouvel_identifiant: chosenId });
+  const { data: codeGenere, error } = await db.rpc('generer_matricule_et_role', { target_user_id: id, nouveau_role: 'Client_Legal' });
   if (error) return alert("Erreur : " + error.message);
-  alert(`Compte validé ! Identifiant attribué au client : ${chosenId}`);
+  alert(`Compte validé ! Matricule client attribué : ${codeGenere}`);
   location.reload();
 }
 
@@ -317,10 +313,13 @@ async function setupAdminSection() {
 
   const { data: users } = await db.from('profils').select('*');
   document.getElementById('admin-user-select').innerHTML = (users || []).map(u => `<option value="${u.id}">${u.nom_rp} (${u.identifiant} - ${u.role})</option>`).join('');
-  document.getElementById('form-update-role').onsubmit = async (e) => {
+   document.getElementById('form-update-role').onsubmit = async (e) => {
     e.preventDefault();
-    await db.from('profils').update({ role: document.getElementById('admin-role-select').value, statut_compte: 'Validé' }).eq('id', document.getElementById('admin-user-select').value);
-    alert("Rôle mis à jour !");
+    const targetId = document.getElementById('admin-user-select').value;
+    const newRole = document.getElementById('admin-role-select').value;
+    const { data: nouveauCode, error } = await db.rpc('generer_matricule_et_role', { target_user_id: targetId, nouveau_role: newRole });
+    if (error) return alert("Erreur : " + error.message);
+    alert(`Rôle mis à jour ! Nouvel identifiant attribué : ${nouveauCode}`);
     location.reload();
   };
 }
