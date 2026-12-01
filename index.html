@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greedland Finance Corp | Conseil & Financement</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+  <header>
+    <div class="logo">GREEDLAND <span>FINANCE CORP</span></div>
+    <div style="font-size: 0.85rem; color: var(--muted);">UnRealLife Financial Services</div>
+  </header>
+
+  <div class="container">
+    <div class="card" style="text-align: center; padding: 2.5rem 1.5rem;">
+      <h1 style="color: var(--gold);">Propulsez vos projets sur UnRealLife</h1>
+      <p style="color: var(--muted); max-width: 650px; margin: 0 auto;">
+        Solutions de financement sur mesure pour particuliers, entrepreneurs et investisseurs. 
+        Remboursements flexibles calqués sur le calendrier économique (1 jour réel = 1 mois RP).
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <!-- Simulateur public connecté aux types de prêts -->
+      <div class="card">
+        <h2>Simulateur de Financement</h2>
+        <label>Type de prêt</label>
+        <select id="sim-type"></select>
+
+        <label>Montant souhaité ($)</label>
+        <input type="number" id="sim-montant" value="100000" min="1000" step="1000">
+
+        <label>Durée en jours réels (1 jour = 1 mois RP)</label>
+        <input type="number" id="sim-duree" value="30" min="1" max="90">
+
+        <div class="sim-result" id="sim-output">
+          Chargement des offres...
+        </div>
+      </div>
+
+      <!-- Connexion & Inscription -->
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchAuth('login')">Connexion</button>
+          <button class="tab-btn" onclick="switchAuth('register')">Ouvrir un compte</button>
+        </div>
+
+        <div id="auth-msg" class="alert alert-info hidden"></div>
+
+        <!-- Formulaire Connexion -->
+        <form id="form-login">
+          <label>Identifiant RP (prenom.nom)</label>
+          <input type="text" id="login-id" placeholder="ex: john.doe" required>
+          <label>Mot de passe</label>
+          <input type="password" id="login-pass" required>
+          <button type="submit" style="width: 100%;">Accéder à mon espace</button>
+        </form>
+
+        <!-- Formulaire Inscription -->
+        <form id="form-register" class="hidden">
+          <label>Nom & Prénom RP complet</label>
+          <input type="text" id="reg-nom" placeholder="ex: John Doe" required>
+          <label>Identifiant choisi (format : prenom.nom)</label>
+          <input type="text" id="reg-id" placeholder="ex: john.doe" pattern="[a-z0-9]+\.[a-z0-9]+" title="Format minuscule requis : prenom.nom" required>
+          <label>Mot de passe (min. 6 caractères)</label>
+          <input type="password" id="reg-pass" minlength="6" required>
+          <button type="submit" style="width: 100%;">Créer mon dossier client</button>
+          <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.8rem;">
+            * Votre compte devra être validé par un conseiller Greedland avant activation.
+          </p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
