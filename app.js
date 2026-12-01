@@ -61,10 +61,13 @@ document.getElementById('form-register')?.addEventListener('submit', async (e) =
   const password = document.getElementById('reg-pass').value;
   const tempId = 'attente.' + Math.floor(100000 + Math.random() * 900000);
 
-  const { data, error } = await db.auth.signUp({ email: toEmail(tempId), password });
+  const { error } = await db.auth.signUp({
+    email: toEmail(tempId),
+    password,
+    options: { data: { nom_rp: nom } }
+  });
   if (error) return showAuthMsg("Erreur : " + error.message);
 
-  await db.from('profils').insert({ id: data.user.id, nom_rp: nom, identifiant: 'En attente', role: 'Client_Legal', statut_compte: 'En attente' });
   showAuthMsg("Demande envoyée ! Un conseiller va valider votre compte et vous transmettre votre identifiant (prenom.nom).");
   e.target.reset();
 });
