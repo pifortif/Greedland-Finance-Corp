@@ -1,5 +1,5 @@
 const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co/rest/v1/';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZWtoZnNkeHR2bXF5ZnZ6ZmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDczNjQsImV4cCI6MjExMTcyMzM2NH0.oGWYfeFzleSSK_YRV4n1-47I-s1ERh133WeGJBWXies';
+const SUPABASE_KEY = 'sb_publishable_irZHc7LBr9wd57YTKjesTA_c58Jy0Pt';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
