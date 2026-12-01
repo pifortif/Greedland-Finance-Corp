@@ -1,5 +1,5 @@
-const SUPABASE_URL = 'TON_PROJECT_URL';
-const SUPABASE_KEY = 'TA_CLE_ANON_PUBLIC';
+const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co/rest/v1/';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZWtoZnNkeHR2bXF5ZnZ6ZmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDczNjQsImV4cCI6MjExMTcyMzM2NH0.oGWYfeFzleSSK_YRV4n1-47I-s1ERh133WeGJBWXies';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
