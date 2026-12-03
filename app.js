@@ -3,7 +3,7 @@ const SUPABASE_KEY = 'sb_publishable_irZHc7LBr9wd57YTKjesTA_c58Jy0Pt';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
-const fmt = (n) => Number(n).toLocaleString('fr-FR') + ' $';
+const fmt = (n) => Number(n).toLocaleString('fr-FR') + ' €';
 
 let currentUser = null;
 let currentProfile = null;
@@ -19,29 +19,65 @@ async function initPublicPage() {
   const { data } = await db.from('types_prets').select('*').eq('actif', true);
   loanTypes = data || [];
   const select = document.getElementById('sim-type');
-  select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom} (${t.taux_interet}% - Max ${t.duree_max_jours}j)</option>`).join('');
-  
-  ['sim-type', 'sim-montant', 'sim-duree'].forEach(id => {
-    document.getElementById(id).addEventListener('input', updatePublicSim);
-  });
+  select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom}</option>`).join('');
+
+  select.addEventListener('change', applySelectedTypeLimits);
+  document.getElementById('sim-montant').addEventListener('input', updatePublicSim);
+  document.getElementById('sim-duree').addEventListener('input', updatePublicSim);
+  applySelectedTypeLimits();
+}
+
+function applySelectedTypeLimits() {
+  const type = loanTypes.find(t => t.id === document.getElementById('sim-type').value);
+  if (!type) return;
+
+  const sliderMontant = document.getElementById('sim-montant');
+  const sliderDuree = document.getElementById('sim-duree');
+
+  sliderMontant.min = type.montant_min || 1000;
+  sliderMontant.max = type.montant_max || 500000;
+  if (Number(sliderMontant.value) > Number(sliderMontant.max)) sliderMontant.value = sliderMontant.max;
+  if (Number(sliderMontant.value) < Number(sliderMontant.min)) sliderMontant.value = sliderMontant.min;
+
+  sliderDuree.min = 1;
+  sliderDuree.max = type.duree_max_jours || 45;
+  if (Number(sliderDuree.value) > Number(sliderDuree.max)) sliderDuree.value = sliderDuree.max;
+
+  document.getElementById('sim-badge-interet').textContent = `${type.taux_interet} %`;
+  document.getElementById('sim-badge-assurance').textContent = `${type.taux_assurance || 0} %`;
+
   updatePublicSim();
 }
 
 function updatePublicSim() {
   const type = loanTypes.find(t => t.id === document.getElementById('sim-type').value);
   if (!type) return;
+
   const montant = Number(document.getElementById('sim-montant').value) || 0;
   const duree = Number(document.getElementById('sim-duree').value) || 1;
-  const total = montant * (1 + type.taux_interet / 100);
-  const parJour = total / duree;
+  const tauxInteret = Number(type.taux_interet) || 0;
+  const tauxAssurance = Number(type.taux_assurance) || 0;
+
+  document.getElementById('sim-montant-label').textContent = fmt(montant);
+  document.getElementById('sim-duree-label').textContent = `${duree} jours (${duree} mois RP)`;
+
+  const coutInterets = Math.round(montant * (tauxInteret / 100));
+  const coutAssurance = Math.round(montant * (tauxAssurance / 100));
+  const totalDu = montant + coutInterets + coutAssurance;
+  const parJour = Math.round(totalDu / duree);
 
   document.getElementById('sim-output').innerHTML = `
-    <strong>Total à rembourser :</strong> ${fmt(Math.round(total))} (Taux : ${type.taux_interet}%)<br>
-    <strong>Échéance quotidienne :</strong> <span style="color:var(--gold); font-size:1.1rem;">${fmt(Math.round(parJour))} / jour réel</span><br>
-    <small style="color:var(--muted);">Soit ${duree} mensualités RP sur ${duree} mois RP.</small>
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.8rem; font-size: 0.9rem;">
+      <div>Montant des intérêts : <strong style="color:#fff;">${fmt(coutInterets)}</strong></div>
+      <div>Coût de l'assurance : <strong style="color:#fff;">${fmt(coutAssurance)}</strong></div>
+    </div>
+    <div style="border-top: 1px solid var(--border); padding-top: 0.6rem;">
+      <strong>Montant total dû :</strong> <span style="font-size:1.1rem; color:#fff;">${fmt(totalDu)}</span><br>
+      <strong>Échéance quotidienne :</strong> <span style="color:var(--gold); font-size:1.15rem;">${fmt(parJour)} / jour réel</span>
+      <div style="font-size:0.8rem; color:var(--muted);">Soit ${duree} mensualités RP sur ${duree} mois RP.</div>
+    </div>
   `;
 }
-
 function switchAuth(mode) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   event.target.classList.add('active');
@@ -147,14 +183,15 @@ async function setupClientSection() {
   const select = document.getElementById('loan-type');
   select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom} (${t.taux_interet}% - Max ${fmt(t.montant_max)} / ${t.duree_max_jours}j)</option>`).join('');
 
-  ['loan-type', 'loan-amount', 'loan-days'].forEach(id => {
+   ['loan-type', 'loan-amount', 'loan-days'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
       const t = loanTypes.find(x => x.id === select.value);
       const m = Number(document.getElementById('loan-amount').value) || 0;
       const d = Number(document.getElementById('loan-days').value) || 1;
       if (!t) return;
-      const tot = Math.round(m * (1 + t.taux_interet / 100));
-      document.getElementById('loan-preview').innerHTML = `Total : <strong>${fmt(tot)}</strong> | Soit <strong>${fmt(Math.round(tot / d))} / jour réel</strong> (${d} mois RP)`;
+      const tauxGlobal = Number(t.taux_interet) + Number(t.taux_assurance || 0);
+      const tot = Math.round(m * (1 + tauxGlobal / 100));
+      document.getElementById('loan-preview').innerHTML = `Total (Intérêts + Assurance ${t.taux_assurance || 0}%) : <strong>${fmt(tot)}</strong> | Soit <strong>${fmt(Math.round(tot / d))} / jour réel</strong>`;
     });
   });
 
@@ -165,12 +202,13 @@ async function setupClientSection() {
     const duree = Number(document.getElementById('loan-days').value);
     if (montant > t.montant_max || duree > t.duree_max_jours) return alert("Montant ou durée supérieure au plafond autorisé pour ce prêt.");
 
-    const total = Math.round(montant * (1 + t.taux_interet / 100));
+    const tauxGlobal = Number(t.taux_interet) + Number(t.taux_assurance || 0);
+    const total = Math.round(montant * (1 + tauxGlobal / 100));
     const mensualite = Math.round(total / duree);
 
     await db.from('prets_legaux').insert({
       client_id: currentUser.id, type_pret_id: t.id, montant_prete: montant,
-      taux_interet: t.taux_interet, montant_total_a_rembourser: total,
+      taux_interet: tauxGlobal, montant_total_a_rembourser: total,
       duree_jours_reels: duree, mensualite_rp: mensualite, statut: 'En attente'
     });
     alert("Demande de prêt envoyée à un conseiller !");
@@ -427,20 +465,40 @@ async function setupAdminSection() {
     location.reload();
   };
 
-  document.getElementById('form-create-type').onsubmit = async (e) => {
+ document.getElementById('form-create-type').onsubmit = async (e) => {
     e.preventDefault();
-    await db.from('types_prets').insert({
-      nom: document.getElementById('type-nom').value,
+    const editId = document.getElementById('edit-type-id').value;
+    const payload = {
+      nom: document.getElementById('type-nom').value.trim(),
       taux_interet: Number(document.getElementById('type-taux').value),
+      taux_assurance: Number(document.getElementById('type-assurance').value),
       duree_max_jours: Number(document.getElementById('type-duree').value),
+      montant_min: Number(document.getElementById('type-min').value),
       montant_max: Number(document.getElementById('type-max').value)
-    });
+    };
+
+    if (editId) {
+      await db.from('types_prets').update(payload).eq('id', editId);
+      alert("Formule de prêt mise à jour !");
+    } else {
+      await db.from('types_prets').insert(payload);
+      alert("Nouvelle formule ajoutée !");
+    }
     location.reload();
   };
 
   document.getElementById('admin-types-table').innerHTML = loanTypes.map(t => `
-    <tr><td>${t.nom}</td><td>${t.taux_interet}%</td><td>${t.duree_max_jours}j</td><td>${fmt(t.montant_max)}</td>
-    <td><button class="btn-sm btn-danger" onclick="disableLoanType('${t.id}')">Supprimer</button></td></tr>
+    <tr>
+      <td>${t.nom}</td>
+      <td>${t.taux_interet}%</td>
+      <td>${t.taux_assurance || 0}%</td>
+      <td>${t.duree_max_jours}j</td>
+      <td>${fmt(t.montant_max)}</td>
+      <td>
+        <button type="button" class="btn-sm" onclick="editLoanType('${t.id}')">Éditer</button>
+        <button type="button" class="btn-sm btn-danger" onclick="disableLoanType('${t.id}')">Supprimer</button>
+      </td>
+    </tr>
   `).join('');
 
   const { data: users } = await db.from('profils').select('*').order('identifiant');
@@ -482,4 +540,24 @@ async function disableLoanType(id) {
   await db.from('types_prets').update({ actif: false }).eq('id', id);
   location.reload();
 }
+function editLoanType(id) {
+  const t = loanTypes.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('loan-form-title').textContent = `Modifier : ${t.nom}`;
+  document.getElementById('edit-type-id').value = t.id;
+  document.getElementById('type-nom').value = t.nom;
+  document.getElementById('type-taux').value = t.taux_interet;
+  document.getElementById('type-assurance').value = t.taux_assurance || 0;
+  document.getElementById('type-duree').value = t.duree_max_jours;
+  document.getElementById('type-min').value = t.montant_min || 1000;
+  document.getElementById('type-max').value = t.montant_max;
+  document.getElementById('btn-cancel-edit').classList.remove('hidden');
+  document.getElementById('loan-form-title').scrollIntoView({ behavior: 'smooth' });
+}
 
+function resetTypeForm() {
+  document.getElementById('loan-form-title').textContent = 'Créer / Éditer un type de prêt';
+  document.getElementById('form-create-type').reset();
+  document.getElementById('edit-type-id').value = '';
+  document.getElementById('btn-cancel-edit').classList.add('hidden');
+}
