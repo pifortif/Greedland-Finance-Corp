@@ -4,236 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Greedland Finance Corp. | Simulateur de Prêt</title>
+  <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg-main: #0b0f19;
-      --bg-card: #131a2a;
-      --bg-input: #1c253b;
-      --accent: #eab308;
-      --accent-hover: #ca8a04;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border: #2a3650;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-main);
-      color: var(--text-main);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* En-tête */
-    header {
-      background-color: var(--bg-card);
-      border-bottom: 1px solid var(--border);
-      padding: 1.2rem 5%;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .logo {
-      font-size: 1.4rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      color: var(--accent);
-    }
-
-    .logo span {
-      color: var(--text-main);
-      font-weight: 400;
-    }
-
-    .btn-auth {
-      background-color: var(--accent);
-      color: #0b0f19;
-      padding: 0.7rem 1.4rem;
-      border-radius: 6px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 0.95rem;
-      transition: background 0.2s;
-    }
-
-    .btn-auth:hover {
-      background-color: var(--accent-hover);
-    }
-
-    /* Contenu principal */
-    main {
-      flex: 1;
-      max-width: 1050px;
-      width: 92%;
-      margin: 3rem auto;
-    }
-
-    .hero-title {
-      text-align: center;
-      margin-bottom: 2.5rem;
-    }
-
-    .hero-title h1 {
-      font-size: 2.2rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .hero-title p {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-    }
-
-    /* Grille du simulateur */
-    .simulator-grid {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 2rem;
-      background-color: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 2rem;
-    }
-
-    @media (max-width: 820px) {
-      .simulator-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .control-group {
-      margin-bottom: 1.8rem;
-    }
-
-    .control-group label {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 0.6rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .control-group label span.val {
-      color: var(--accent);
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
-    select {
-      width: 100%;
-      padding: 0.85rem;
-      background-color: var(--bg-input);
-      color: var(--text-main);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 1rem;
-      outline: none;
-    }
-
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-      height: 6px;
-      background: var(--bg-input);
-      border-radius: 4px;
-    }
-
-    .bounds {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      margin-top: 0.4rem;
-    }
-
-    .rates-badges {
-      display: flex;
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .badge {
-      flex: 1;
-      background-color: var(--bg-input);
-      border: 1px solid var(--border);
-      padding: 0.9rem;
-      border-radius: 8px;
-      text-align: center;
-    }
-
-    .badge small {
-      display: block;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      margin-bottom: 0.2rem;
-    }
-
-    .badge strong {
-      font-size: 1.2rem;
-      color: var(--text-main);
-    }
-
-    /* Panneau des résultats */
-    .results-panel {
-      background-color: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.8rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .result-highlight {
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 1.2rem;
-      margin-bottom: 1.2rem;
-    }
-
-    .result-highlight small {
-      color: var(--text-muted);
-      text-transform: uppercase;
-      font-size: 0.8rem;
-      letter-spacing: 0.5px;
-    }
-
-    .result-highlight .big-number {
-      font-size: 2.1rem;
-      font-weight: 800;
-      color: var(--accent);
-      margin-top: 0.2rem;
-    }
-
-    .result-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 0.9rem;
-      font-size: 0.95rem;
-    }
-
-    .result-row span {
-      color: var(--text-muted);
-    }
-
-    .result-row strong {
-      color: var(--text-main);
-    }
-  </style>
+  <script src="api.js"></script>
 </head>
 <body>
 
   <header>
-    <div class="logo">GREEDLAND <span>FINANCE CORP.</span></div>
-    <a href="auth.html" class="btn-auth">Ouverture de compte / Connexion</a>
+    <a href="index.html" class="logo">GREEDLAND <span>FINANCE CORP.</span></a>
+    <a href="auth.html" class="btn-primary">Ouverture de compte / Connexion</a>
   </header>
 
   <main>
@@ -242,7 +21,7 @@
       <p>Estimez instantanément le coût de votre prêt et vos échéances.</p>
     </div>
 
-    <div class="simulator-grid">
+    <div class="card simulator-grid">
       <!-- Colonne gauche : Paramètres -->
       <div>
         <div class="control-group">
@@ -321,34 +100,19 @@
   </main>
 
   <script>
-    // --- CONFIGURATION SUPABASE ---
-    const SUPABASE_URL = 'VOTRE_URL_SUPABASE';
-    const SUPABASE_ANON_KEY = 'VOTRE_CLE_ANON_SUPABASE';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
     let offresList = [];
 
-    // Éléments DOM
     const selectOffre = document.getElementById('select-offre');
     const rangeMontant = document.getElementById('range-montant');
     const rangeDuree = document.getElementById('range-duree');
 
-    const formatEuro = (val) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(val);
-
-    // Chargement des offres depuis Supabase
     async function chargerOffres() {
-      const { data, error } = await supabaseClient
+      const { data, error } = await db
         .from('offres')
         .select('*')
         .order('montant_min', { ascending: true });
 
-      if (error) {
-        selectOffre.innerHTML = '<option value="">Erreur de chargement des offres</option>';
-        console.error(error);
-        return;
-      }
-
-      if (!data || data.length === 0) {
+      if (error || !data || data.length === 0) {
         selectOffre.innerHTML = '<option value="">Aucune offre disponible</option>';
         return;
       }
@@ -361,7 +125,6 @@
       appliquerOffre(0);
     }
 
-    // Met à jour les curseurs selon l'offre sélectionnée
     function appliquerOffre(index) {
       const offre = offresList[index];
       if (!offre) return;
@@ -386,7 +149,6 @@
       calculerSimulation();
     }
 
-    // Calcul en temps réel
     function calculerSimulation() {
       const offre = offresList[selectOffre.value];
       if (!offre) return;
@@ -414,12 +176,10 @@
       document.getElementById('res-assurance').textContent = formatEuro(coutAssurance);
     }
 
-    // Écouteurs d'événements
     selectOffre.addEventListener('change', (e) => appliquerOffre(e.target.value));
     rangeMontant.addEventListener('input', calculerSimulation);
     rangeDuree.addEventListener('input', calculerSimulation);
 
-    // Initialisation
     chargerOffres();
   </script>
 </body>
