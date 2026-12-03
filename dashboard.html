@@ -17,7 +17,6 @@
   </header>
 
   <div class="container">
-    <!-- Message si compte en attente de validation -->
     <div id="pending-screen" class="card hidden" style="text-align: center; padding: 3rem;">
       <h2 style="color: var(--warning);">Dossier en cours de vérification</h2>
       <p style="color: var(--muted); max-width: 500px; margin: 1rem auto;">
@@ -25,7 +24,6 @@
       </p>
     </div>
 
-    <!-- Interface principale une fois validé -->
     <div id="main-app" class="hidden">
       <div class="tabs" id="nav-tabs">
         <button type="button" class="tab-btn active" onclick="showSection('sec-client')">Mes Prêts & Demandes</button>
@@ -42,9 +40,9 @@
             <form id="form-new-loan">
               <label>Formule de prêt</label>
               <select id="loan-type" required></select>
-              <label>Montant demandé ($)</label>
+              <label>Montant demandé (€)</label>
               <input type="number" id="loan-amount" min="1000" required>
-              <label>Durée (en jours réels = mois RP)</label>
+              <label>Durée (jours réels = mois RP)</label>
               <input type="number" id="loan-days" min="1" required>
               <div class="sim-result" id="loan-preview">Sélectionnez vos paramètres...</div>
               <button type="submit">Envoyer la demande</button>
@@ -82,7 +80,7 @@
           <h2>1. Comptes clients en attente d'approbation</h2>
           <div style="overflow-x: auto;">
             <table>
-              <thead><tr><th>Nom RP</th><th>Naissance</th><th>Téléphone RP</th><th>Mail RP</th><th>Action</th></tr></thead>
+              <thead><tr><th>Nom RP</th><th>Naissance</th><th>Numéro de téléphone RP</th><th>Adresse mail RP</th><th>Action</th></tr></thead>
               <tbody id="staff-users-table"></tbody>
             </table>
           </div>
@@ -101,7 +99,7 @@
             <h3>Demandes de prêts en attente</h3>
             <div style="overflow-x: auto; margin-bottom: 1.5rem;">
               <table>
-                <thead><tr><th>Formule</th><th>Capital</th><th>Total (+Intérêts)</th><th>Durée</th><th>Décision</th></tr></thead>
+                <thead><tr><th>Formule</th><th>Capital</th><th>Total (+Intérêts/Assurance)</th><th>Durée</th><th>Décision</th></tr></thead>
                 <tbody id="dossier-pending-loans"></tbody>
               </table>
             </div>
@@ -122,7 +120,7 @@
                   <select id="early-loan-select" required></select>
                 </div>
                 <div>
-                  <label>Montant à rembourser ($)</label>
+                  <label>Montant à rembourser (€)</label>
                   <input type="number" id="early-amount" min="1" placeholder="ex: 50000" required>
                 </div>
                 <button type="submit" class="btn-success">Valider le remboursement anticipé</button>
@@ -160,7 +158,7 @@
                 <select id="launder-client" required></select>
               </div>
               <div>
-                <label>Montant sale déposé ($)</label>
+                <label>Montant sale déposé (€)</label>
                 <input type="number" id="launder-amount" min="1000" required>
               </div>
               <button type="submit" class="btn-danger">Valider le dépôt</button>
@@ -186,9 +184,9 @@
               <input type="text" id="hire-nom" placeholder="ex: Marc Lefevre" required>
               <label>Date de naissance RP</label>
               <input type="date" id="hire-dob" required>
-              <label>Numéro de téléphone (en jeu)</label>
+              <label>Numéro de téléphone RP</label>
               <input type="text" id="hire-tel" placeholder="ex: 06 12 34 56 78" required>
-              <label>Adresse mail RP (boîte mail du jeu)</label>
+              <label>Adresse mail RP</label>
               <input type="text" id="hire-mail" placeholder="ex: marc.lefevre@unreallife.fr" required>
               <label>Accréditation / Rôle</label>
               <select id="hire-role">
@@ -212,9 +210,10 @@
             <hr style="border-color: var(--border); margin: 1.5rem 0;">
             <h3>Modifier le rôle d'un membre</h3>
             <form id="form-update-role">
-               <label>Sélectionner le joueur</label>
+              <label>Sélectionner le joueur</label>
               <select id="admin-user-select"></select>
-              <label>Nouveau rôle</label>
+
+                <label>Nouveau rôle</label>
               <select id="admin-role-select">
                 <option value="Client_Legal">Client Légal (C-xxxx)</option>
                 <option value="Client_VIP">Client VIP - Accès Blanchiment (C-xxxx)</option>
@@ -232,7 +231,7 @@
           <div style="overflow-x: auto;">
             <table>
               <thead>
-                <tr><th>Matricule</th><th>Nom & Prénom RP</th><th>Naissance</th><th>Téléphone</th><th>Mail RP</th><th>Rôle</th><th>Action</th></tr>
+                <tr><th>Matricule</th><th>Nom & Prénom RP</th><th>Naissance</th><th>Numéro de téléphone RP</th><th>Adresse mail RP</th><th>Rôle</th><th>Action</th></tr>
               </thead>
               <tbody id="admin-staff-directory"></tbody>
             </table>
@@ -250,7 +249,7 @@
               <input type="number" id="type-taux" step="0.1" required>
               <label>Taux d'assurance (%)</label>
               <input type="number" id="type-assurance" step="0.1" value="2" required>
-              <label>Durée max (jours réels / mois RP)</label>
+              <label>Durée max</label>
               <input type="number" id="type-duree" value="45" required>
               <label>Montant minimum (€)</label>
               <input type="number" id="type-min" value="5000" required>
@@ -266,17 +265,16 @@
             <h2>Catalogue des types de prêts actifs</h2>
             <div style="overflow-x: auto;">
               <table>
-                <thead><tr><th>Formule</th><th>Intérêt</th><th>Assurance</th><th>Durée Max</th><th>Plafond</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Formule</th><th>Intérêt</th><th>Assurance</th><th>Durée max</th><th>Plafond</th><th>Actions</th></tr></thead>
                 <tbody id="admin-types-table"></tbody>
               </table>
             </div>
           </div>
         </div>
-        </div>
       </div>
     </div>
   </div>
 
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
