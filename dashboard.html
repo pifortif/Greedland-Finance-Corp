@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Espace Sécurisé | Greedland Finance Corp</title>
   <link rel="stylesheet" href="style.css">
-   <script src="supabase.min.js"></script>
+  <script src="supabase.min.js"></script>
 </head>
 <body>
   <header>
@@ -31,7 +31,7 @@
         <button class="tab-btn active" onclick="showSection('sec-client')">Mes Prêts & Demandes</button>
         <button class="tab-btn hidden" id="tab-staff" onclick="showSection('sec-staff')">Gestion Clients & Prêts</button>
         <button class="tab-btn hidden" id="tab-vip" onclick="showSection('sec-vip')" style="border-color: #ef4444; color: #fca5a5;">Gestion d'Actifs Privés</button>
-        <button class="tab-btn hidden" id="tab-admin" onclick="showSection('sec-admin')">Administration & Taux</button>
+        <button class="tab-btn hidden" id="tab-admin" onclick="showSection('sec-admin')">Direction & Administration</button>
       </div>
 
       <!-- SECTION 1 : ESPACE CLIENT -->
@@ -78,28 +78,76 @@
 
       <!-- SECTION 2 : ESPACE EMPLOYÉ & STAFF -->
       <div id="sec-staff" class="app-section hidden">
+        <!-- 1. Approbation des comptes clients -->
         <div class="card">
-          <h2>Comptes clients en attente de validation</h2>
-          <table>
-            <thead><tr><th>Nom RP</th><th>Identifiant</th><th>Action</th></tr></thead>
-            <tbody id="staff-users-table"></tbody>
-          </table>
+          <h2>1. Comptes clients en attente d'approbation</h2>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead><tr><th>Nom RP</th><th>Naissance</th><th>Téléphone RP</th><th>Mail RP</th><th>Action</th></tr></thead>
+              <tbody id="staff-users-table"></tbody>
+            </table>
+          </div>
         </div>
 
+        <!-- 2. Consultation Dossier Client complet (Identité + Finances + Anticipation) -->
         <div class="card">
-          <h2>Demandes de prêts en attente</h2>
-          <table>
-            <thead><tr><th>Client</th><th>Formule</th><th>Montant</th><th>Total (+Intérêts)</th><th>Durée</th><th>Décision</th></tr></thead>
-            <tbody id="staff-pending-loans"></tbody>
-          </table>
+          <h2>2. Consulter un Dossier Client (Identité & Finances)</h2>
+          <label>Rechercher / Sélectionner le numéro client (C-xxxx)</label>
+          <select id="staff-client-filter" onchange="renderClientDossier()">
+            <option value="">-- Sélectionnez un client (C-xxxx) --</option>
+          </select>
+
+          <div id="client-dossier-panel" class="hidden" style="margin-top: 1.5rem;">
+            <!-- Fiche Identité -->
+            </div>
+
+            <!-- Demandes en attente de ce client -->
+            <h3>Demandes de prêts en attente</h3>
+            <div style="overflow-x: auto; margin-bottom: 1.5rem;">
+              <table>
+                <thead><tr><th>Formule</th><th>Capital</th><th>Total (+Intérêts)</th><th>Durée</th><th>Décision</th></tr></thead>
+                <tbody id="dossier-pending-loans"></tbody>
+              </table>
+            </div>
+
+            <!-- Prêts en cours de ce client -->
+            <h3>Prêts en cours</h3>
+            <div style="overflow-x: auto; margin-bottom: 1.5rem;">
+              <table>
+                <thead><tr><th>Formule</th><th>Emprunté</th><th>Total à rendre</th><th>Reste à rembourser</th><th>Durée restante</th></tr></thead>
+                <tbody id="dossier-active-loans"></tbody>
+              </table>
+            </div>
+
+            <!-- Remboursement par anticipation pour ce client -->
+            <div style="background: var(--bg); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
+              <h3 style="color: var(--gold);">Effectuer un remboursement par anticipation</h3>
+              <form id="form-early-repay" class="grid-2">
+                <div>
+                  <label>Sélectionner le prêt concerné</label>
+                  <select id="early-loan-select" required></select>
+                </div>
+                <div>
+                  <label>Montant à rembourser ($)</label>
+                  <input type="number" id="early-amount" min="1" placeholder="ex: 50000" required>
+                </div>
+                <button type="submit" class="btn-success">Valider le remboursement anticipé</button>
+              </form>
+            </div>
+          </div>
         </div>
 
+        <!-- 3. Suivi global des échéances quotidiennes -->
         <div class="card">
-          <h2>Suivi des remboursements quotidiens (1 clic = 1 jour réel / 1 mois RP payé)</h2>
-          <table>
-            <thead><tr><th>Client</th><th>Mensualité / Jour</th><th>Avancement</th><th>Reste à payer</th><th>Action</th></tr></thead>
-            <tbody id="staff-active-loans"></tbody>
-          </table>
+          <h2>3. Tous les prêts en cours (Validation journalière)</h2>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr><th>Matricule</th><th>Client</th><th>Mensualité / Jour</th><th>Durée restante</th><th>Reste à payer</th><th>Action</th></tr>
+              </thead>
+              <tbody id="staff-active-loans"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -139,17 +187,25 @@
       <div id="sec-admin" class="app-section hidden">
         <div class="grid-2">
           <div class="card">
-            <h2>Créer un nouveau type de prêt</h2>
-            <form id="form-create-type">
-              <label>Nom de la formule (ex: Prêt Véhicule Luxe)</label>
-              <input type="text" id="type-nom" required>
-              <label>Taux d'intérêt (%)</label>
-              <input type="number" id="type-taux" step="0.1" required>
-              <label>Durée max (jours réels / mois RP)</label>
-              <input type="number" id="type-duree" value="45" required>
-              <label>Montant maximum ($)</label>
-              <input type="number" id="type-max" value="500000" required>
-              <button type="submit">Ajouter au catalogue</button>
+            <h2>Recruter un nouvel employé</h2>
+            <form id="form-hire-employee">
+              <label>Nom & Prénom RP</label>
+              <input type="text" id="hire-nom" placeholder="ex: Marc Lefevre" required>
+              <label>Date de naissance RP</label>
+              <input type="date" id="hire-dob" required>
+              <label>Numéro de téléphone (en jeu)</label>
+              <input type="text" id="hire-tel" placeholder="ex: 06 12 34 56 78" required>
+              <label>Adresse mail RP (boîte mail du jeu)</label>
+              <input type="text" id="hire-mail" placeholder="ex: marc.lefevre@unreallife.fr" required>
+              <label>Accréditation / Rôle</label>
+              <select id="hire-role">
+                <option value="Employe_Standard">Employé Standard (Légal uniquement - E-xxxx)</option>
+                <option value="Associe_Illegal">Associé Illégal (Légal + Blanchiment - E-xxxx)</option>
+                <option value="Patron">Co-Directeur / Patron (Accès Total - D-xxxx)</option>
+              </select>
+              <label>Mot de passe provisoire (min. 6 caractères)</label>
+              <input type="password" id="hire-pass" minlength="6" required>
+              <button type="submit" class="btn-success">Recruter & Générer E-xxxx</button>
             </form>
           </div>
 
@@ -158,37 +214,3 @@
             <form id="form-update-commission">
               <label>Taux de commission blanchiment (%)</label>
               <input type="number" id="admin-comm-rate" step="0.5" required>
-              <button type="submit">Mettre à jour la commission</button>
-            </form>
-            <hr style="border-color: var(--border); margin: 1.5rem 0;">
-            <h3>Modifier le rôle d'un membre</h3>
-            <form id="form-update-role">
-              <label>Sélectionner le joueur</label>
-              <select id="admin-user-select"></select>
-              <label>Nouveau rôle</label>
-              <select id="admin-role-select">
-                <option value="Client_Legal">Client Légal</option>
-                <option value="Client_VIP">Client VIP (Accès Blanchiment)</option>
-                <option value="Employe_Standard">Employé Standard (Légal uniquement)</option>
-                <option value="Associe_Illegal">Associé Illégal (Légal + Blanchiment)</option>
-                <option value="Patron">Patron (Accès Total)</option>
-              </select>
-              <button type="submit">Appliquer le rôle</button>
-            </form>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2>Catalogue des types de prêts actifs</h2>
-          <table>
-            <thead><tr><th>Formule</th><th>Taux</th><th>Durée Max</th><th>Plafond</th><th>Action</th></tr></thead>
-            <tbody id="admin-types-table"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-   <script src="app.js"></script>
-</body>
-</html>
