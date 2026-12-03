@@ -103,3 +103,377 @@
 
           <button type="button" class="btn-secondary" style="width: 100%;" id="btn-back-login-2">
             Annuler et revenir à la connexion
+          </button>
+        </form>
+      </div>
+
+      <!-- 4. FORMULAIRE D'OUVERTURE DE COMPTE -->
+      <form id="form-register" style="display: none;">
+        <div class="form-grid-2">
+          <div class="control-group">
+            <label for="reg-nom">Nom</label>
+            <input type="text" id="reg-nom" required placeholder="Dupont">
+          </div>
+
+          <div class="control-group">
+            <label for="reg-prenom">Prénom</label>
+            <input type="text" id="reg-prenom" required placeholder="Jean">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="control-group">
+            <label for="reg-naissance">Date de naissance</label>
+            <input type="date" id="reg-naissance" required>
+          </div>
+
+          <div class="control-group">
+            <label for="reg-telephone">Numéro de téléphone</label>
+            <input type="tel" id="reg-telephone" required placeholder="06 00 00 00 00">
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="reg-email">Adresse E-Mail</label>
+          <input type="email" id="reg-email" required placeholder="jean.dupont@exemple.fr">
+        </div>
+
+        <div class="control-group">
+          <label for="reg-password">Mot de passe (6 caractères min.)</label>
+          <input type="password" id="reg-password" required minlength="6" placeholder="••••••••">
+        </div>
+
+        <button type="submit" class="btn-primary" style="width: 100%;" id="btn-register-submit">
+          Créer la demande d'ouverture de compte
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const formLogin = document.getElementById('form-login');
+    const forgotStep1 = document.getElementById('forgot-step-1');
+    const forgotStep2 = document.getElementById('forgot-step-2');
+    const formRegister = document.getElementById('form-register');
+    const alertBox = document.getElementById('alert-box');
+
+    let resetAccountState = {
+      numeroCompte: '',
+      dateNaissance: ''
+    };
+
+    function afficherAlerte(message, type = 'error') {
+      alertBox.textContent = message;
+      alertBox.className = `alert-box alert-${type}`;
+      alertBox.style.display = 'block';
+    }
+
+    function cacherAlerte() {
+      alertBox.style.display = 'none';
+    }
+
+    function afficherVueConnexion() {
+      tabLogin.classList.add('active');
+      tabRegister.classList.remove('active');
+      formLogin.style.display = 'block';
+      forgotStep1.style.display = 'none';
+      forgotStep2.style.display = 'none';
+      formRegister.style.display = 'none';
+      cacherAlerte();
+    }
+
+    function afficherVueInscription() {
+      tabRegister.classList.add('active');
+      tabLogin.classList.remove('active');
+      formLogin.style.display = 'none';
+      forgotStep1.style.display = 'none';
+      forgotStep2.style.display = 'none';
+      formRegister.style.display = 'block';
+      cacherAlerte();
+    }
+
+    function afficherVueMotDePasseOublieEtape1() {
+      tabLogin.classList.add('active');
+      tabRegister.classList.remove('active');
+      formLogin.style.display = 'none';
+      forgotStep1.style.display = 'block';
+      forgotStep2.style.display = 'none';
+      formRegister.style.display = 'none';
+      resetAccountState = { numeroCompte: '', dateNaissance: '' };
+      cacherAlerte();
+    }
+
+    function afficherVueMotDePasseOublieEtape2(numeroCompte, dateNaissance) {
+      resetAccountState = { numeroCompte, dateNaissance };
+      document.getElementById('verified-account-label').textContent = numeroCompte;
+      formLogin.style.display = 'none';
+      forgotStep1.style.display = 'none';
+      forgotStep2.style.display = 'block';
+      formRegister.style.display = 'none';
+      cacherAlerte();
+    }
+
+    tabLogin.addEventListener('click', afficherVueConnexion);
+    tabRegister.addEventListener('click', afficherVueInscription);
+    document.getElementById('btn-show-forgot').addEventListener('click', afficherVueMotDePasseOublieEtape1);
+    document.getElementById('btn-back-login-1').addEventListener('click', afficherVueConnexion);
+    document.getElementById('btn-back-login-2').addEventListener('click', afficherVueConnexion);
+
+    function genererNumeroCompteClient() {
+      const code = Math.floor(100000 + Math.random() * 900000);
+      return `C-${code}`;
+    }
+
+    function redirigerSelonProfil(profil) {
+      if (!profil) return;
+      if (profil.type_compte === 'Staff') {
+        window.location.href = 'staff.html';
+      } else {
+        window.location.href = 'client.html';
+      }
+    }
+
+    (async () => {
+      const profilExistant = await getUtilisateurConnecte();
+      if (profilExistant) {
+        redirigerSelonProfil(profilExistant);
+      }
+    })();
+
+    // CONNEXION : Numéro de compte + Date de naissance + Mot de passe
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cacherAlerte();
+
+      const btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+      btn.textContent = 'Vérification...';
+
+      const numeroCompte = document.getElementById('login-compte').value.trim().toUpperCase();
+      const dateNaissance = document.getElementById('login-naissance').value;
+      const password = document.getElementById('login-password').value;
+
+      const { data: emailAssocie, error: rpcError } = await db.rpc(
+        'rpc_get_email_by_compte_naissance',
+        {
+          p_numero_compte: numeroCompte,
+          p_date_naissance: dateNaissance
+        }
+      );
+
+      if (rpcError) {
+        if (rpcError.message.includes('COMPTE_FERME')) {
+          afficherAlerte('Ce compte est fermé.', 'error');
+        } else {
+          afficherAlerte('Erreur lors de la vérification du compte.', 'error');
+        }
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+        return;
+      }
+
+      if (!emailAssocie) {
+        afficherAlerte('Numéro de compte ou date de naissance incorrect.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+        return;
+      }
+
+      const { error: authError } = await db.auth.signInWithPassword({
+        email: emailAssocie,
+        password
+      });
+
+      if (authError) {
+        afficherAlerte('Mot de passe incorrect.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+        return;
+      }
+
+      const profil = await getUtilisateurConnecte();
+      if (!profil) {
+        afficherAlerte('Profil introuvable dans la base utilisateurs.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+        return;
+      }
+
+      if (profil.statut === 'Fermé') {
+        await db.auth.signOut();
+        afficherAlerte('Votre compte a été fermé.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Se connecter';
+        return;
+      }
+
+      redirigerSelonProfil(profil);
+    });
+
+    // MOT DE PASSE OUBLIÉ - ÉTAPE 1 : Vérification Numéro de compte + Date de naissance
+    document.getElementById('form-forgot-verify').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cacherAlerte();
+
+      const btn = document.getElementById('btn-forgot-verify');
+      btn.disabled = true;
+      btn.textContent = 'Vérification...';
+
+      const numeroCompte = document.getElementById('forgot-compte').value.trim().toUpperCase();
+      const dateNaissance = document.getElementById('forgot-naissance').value;
+
+      const { data: emailAssocie, error } = await db.rpc(
+        'rpc_get_email_by_compte_naissance',
+        {
+          p_numero_compte: numeroCompte,
+          p_date_naissance: dateNaissance
+        }
+      );
+
+      btn.disabled = false;
+      btn.textContent = 'Vérifier le compte';
+
+      if (error) {
+        if (error.message.includes('COMPTE_FERME')) {
+          afficherAlerte('Ce compte est fermé. Réinitialisation impossible.', 'error');
+        } else {
+          afficherAlerte('Erreur lors de la vérification.', 'error');
+        }
+        return;
+      }
+
+      if (!emailAssocie) {
+        afficherAlerte('Aucun compte actif ne correspond à ce numéro de compte et cette date de naissance.', 'error');
+        return;
+      }
+
+      afficherVueMotDePasseOublieEtape2(numeroCompte, dateNaissance);
+    });
+
+    // MOT DE PASSE OUBLIÉ - ÉTAPE 2 : Recréation du mot de passe
+    document.getElementById('form-forgot-reset').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cacherAlerte();
+
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+
+      if (newPassword !== confirmPassword) {
+        afficherAlerte('Les deux mots de passe ne correspondent pas.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-forgot-reset');
+      btn.disabled = true;
+      btn.textContent = 'Mise à jour...';
+
+      const { data: updated, error } = await db.rpc(
+        'rpc_reset_password_by_compte_naissance',
+        {
+          p_numero_compte: resetAccountState.numeroCompte,
+          p_date_naissance: resetAccountState.dateNaissance,
+          p_nouveau_mot_de_passe: newPassword
+        }
+      );
+
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer le nouveau mot de passe';
+
+      if (error) {
+        if (error.message.includes('MOT_DE_PASSE_TROP_COURT')) {
+          afficherAlerte('Le mot de passe doit contenir au moins 6 caractères.', 'error');
+        } else {
+          afficherAlerte('Erreur lors de la mise à jour du mot de passe.', 'error');
+        }
+        return;
+      }
+
+      if (!updated) {
+        afficherAlerte('Impossible de mettre à jour le mot de passe pour ce compte.', 'error');
+        return;
+      }
+
+      document.getElementById('form-forgot-verify').reset();
+      document.getElementById('form-forgot-reset').reset();
+      afficherVueConnexion();
+      document.getElementById('login-compte').value = resetAccountState.numeroCompte;
+      document.getElementById('login-naissance').value = resetAccountState.dateNaissance;
+      afficherAlerte('Mot de passe mis à jour. Vous pouvez maintenant vous connecter.', 'success');
+    });
+
+    // OUVERTURE DE COMPTE
+    formRegister.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      cacherAlerte();
+
+      const btn = document.getElementById('btn-register-submit');
+      btn.disabled = true;
+      btn.textContent = 'Création de la demande...';
+
+      const nom = document.getElementById('reg-nom').value.trim();
+      const prenom = document.getElementById('reg-prenom').value.trim();
+      const dateNaissance = document.getElementById('reg-naissance').value;
+      const telephone = document.getElementById('reg-telephone').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+
+      const { data: authData, error: authError } = await db.auth.signUp({
+        email,
+        password
+      });
+
+      if (authError || !authData.user) {
+        afficherAlerte(authError?.message || "Erreur lors de la création de l'authentification.", 'error');
+        btn.disabled = false;
+        btn.textContent = "Créer la demande d'ouverture de compte";
+        return;
+      }
+
+      if (!authData.session) {
+        afficherAlerte(
+          "Compte créé. Confirmez d'abord votre adresse e-mail via le lien reçu avant la première connexion.",
+          'success'
+        );
+        btn.disabled = false;
+        btn.textContent = "Créer la demande d'ouverture de compte";
+        return;
+      }
+
+      const numeroCompte = genererNumeroCompteClient();
+
+      const { error: insertError } = await db
+        .from('utilisateurs')
+        .insert([{
+          id: authData.user.id,
+          nom,
+          prenom,
+          date_naissance: dateNaissance,
+          telephone,
+          email,
+          numero_compte: numeroCompte,
+          statut: 'En attente',
+          type_compte: 'Client',
+          role_staff: null,
+          acces_illegal: 'Non Autorisé'
+        }]);
+
+      if (insertError) {
+        afficherAlerte("Erreur lors de l'enregistrement du profil : " + insertError.message, 'error');
+        btn.disabled = false;
+        btn.textContent = "Créer la demande d'ouverture de compte";
+        return;
+      }
+
+      afficherAlerte(
+        `Demande enregistrée avec le numéro de compte ${numeroCompte}. Statut actuel : "En attente".`,
+        'success'
+      );
+      formRegister.reset();
+      btn.disabled = false;
+      btn.textContent = "Créer la demande d'ouverture de compte";
+    });
+  </script>
+</body>
+</html>
