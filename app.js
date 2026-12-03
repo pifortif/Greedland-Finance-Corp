@@ -58,17 +58,20 @@ function showAuthMsg(txt) {
 document.getElementById('form-register')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const nom = document.getElementById('reg-nom').value.trim();
+  const dob = document.getElementById('reg-dob').value;
+  const tel = document.getElementById('reg-tel').value.trim();
+  const mail = document.getElementById('reg-mail').value.trim();
   const password = document.getElementById('reg-pass').value;
   const tempId = 'attente.' + Math.floor(100000 + Math.random() * 900000);
 
   const { error } = await db.auth.signUp({
     email: toEmail(tempId),
     password,
-    options: { data: { nom_rp: nom } }
+    options: { data: { nom_rp: nom, date_naissance_rp: dob, telephone_rp: tel, email_rp: mail } }
   });
   if (error) return showAuthMsg("Erreur : " + error.message);
 
-  showAuthMsg("Demande envoyée ! Un conseiller va valider votre compte et vous transmettre votre identifiant (prenom.nom).");
+  showAuthMsg("Demande envoyée ! Vous recevrez votre numéro client (C-xxxx) en jeu dès validation.");
   e.target.reset();
 });
 
@@ -94,7 +97,7 @@ async function initDashboard() {
 
   const { data: profile } = await db.from('profils').select('*').eq('id', currentUser.id).single();
   currentProfile = profile;
-  document.getElementById('user-badge').textContent = `${profile.nom_rp} (${profile.role})`;
+  document.getElementById('user-badge').textContent = `${profile.nom_rp} (${profile.identifiant} - ${profile.role})`;
 
   if (profile.statut_compte !== 'Validé' && profile.role !== 'Patron') {
     document.getElementById('pending-screen').classList.remove('hidden');
@@ -179,8 +182,9 @@ async function setupClientSection() {
   let totalDette = 0;
 
   tbody.innerHTML = (myLoans || []).map(l => {
-    const reste = l.montant_total_a_rembourser - (l.jours_payes * l.mensualite_rp);
-    if (l.statut === 'En cours') totalDette += Math.max(0, reste);
+    const dejaPaye = Number(l.montant_rembourse || (l.jours_payes * l.mensualite_rp));
+    const reste = Math.max(0, l.montant_total_a_rembourser - dejaPaye);
+    if (l.statut === 'En cours') totalDette += reste;
     const badgeClass = l.statut === 'En cours' || l.statut === 'Remboursé' ? 'badge-ok' : (l.statut === 'En attente' ? 'badge-wait' : 'badge-no');
     return `<tr>
       <td>${l.types_prets?.nom || 'Prêt'}</td>
@@ -193,40 +197,147 @@ async function setupClientSection() {
   }).join('');
 
   document.getElementById('client-stats').innerHTML = `
-    <p><strong>Identifiant :</strong> ${currentProfile.identifiant}</p>
+    <p><strong>Numéro Client :</strong> ${currentProfile.identifiant}</p>
     <p><strong>Nombre de dossiers :</strong> ${(myLoans || []).length}</p>
     <p><strong>Reste total à rembourser :</strong> <span style="color:var(--gold); font-size:1.2rem;">${fmt(totalDette)}</span></p>
   `;
 }
-
 // --- STAFF ---
+let cachedStaffLoans = [];
+let cachedClients = [];
+
 async function setupStaffSection() {
- const { data: pendingUsers } = await db.from('profils').select('*').eq('statut_compte', 'En attente');
-  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).map(u => `
-    <tr>
-      <td>${u.nom_rp}</td>
-      <td><span class="badge badge-wait">Génération auto (C-xxxx)</span></td>
-      <td>
-        <button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Valider & Générer C-xxxx</button>
-        <button class="btn-sm btn-danger" onclick="validateUser('${u.id}', 'Refusé')">Refuser</button>
-      </td>
-    </tr>
-  `).join('');
+  const { data: pendingUsers } = await db.from('profils').select('*').eq('statut_compte', 'En attente');
+  document.getElementById('staff-users-table').innerHTML = (pendingUsers || []).length
+    ? pendingUsers.map(u => `
+      <tr>
+        <td>${u.nom_rp}</td>
+        <td>${u.date_naissance_rp || '-'}</td>
+        <td>${u.telephone_rp || '-'}</td>
+        <td>${u.email_rp || '-'}</td>
+        <td>
+          <button class="btn-sm btn-success" onclick="validateUser('${u.id}', 'Validé')">Approuver (C-xxxx)</button>
+          <button class="btn-sm btn-danger" onclick="validateUser('${u.id}', 'Refusé')">Refuser</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--muted);">Aucun compte en attente.</td></tr>';
 
-  const { data: allLoans } = await db.from('prets_legaux').select('*, profils(nom_rp), types_prets(nom)');
-  document.getElementById('staff-pending-loans').innerHTML = (allLoans || []).filter(l => l.statut === 'En attente').map(l => `
-      <tr><td>${l.profils?.nom_rp}</td><td>${l.types_prets?.nom}</td><td>${fmt(l.montant_prete)}</td>
-    <td>${fmt(l.montant_total_a_rembourser)}</td><td>${l.duree_jours_reels}j</td>
-    <td><button class="btn-sm btn-success" onclick="updateLoanStatus('${l.id}', 'En cours')">Accepter</button>
-    <button class="btn-sm btn-danger" onclick="updateLoanStatus('${l.id}', 'Refusé')">Refuser</button></td></tr>
-  `).join('');
+  const { data: clients } = await db.from('profils').select('*').eq('statut_compte', 'Validé').order('identifiant');
+  cachedClients = clients || [];
+  document.getElementById('staff-client-filter').innerHTML = `<option value="">-- Sélectionnez un client (C-xxxx) --</option>` +
+    cachedClients.map(c => `<option value="${c.id}">${c.identifiant} - ${c.nom_rp}</option>`).join('');
 
-  document.getElementById('staff-active-loans').innerHTML = (allLoans || []).filter(l => l.statut === 'En cours').map(l => {
-    const reste = Math.max(0, l.montant_total_a_rembourser - (l.jours_payes * l.mensualite_rp));
-    return `<tr><td>${l.profils?.nom_rp}</td><td>${fmt(l.mensualite_rp)}</td>
-    <td>${l.jours_payes} / ${l.duree_jours_reels}</td><td>${fmt(reste)}</td>
-    <td><button class="btn-sm" onclick="payOneDay('${l.id}', ${l.jours_payes}, ${l.duree_jours_reels})">+1 Jour Payé</button></td></tr>`;
-  }).join('');
+  const { data: allLoans } = await db.from('prets_legaux').select('*, profils(identifiant, nom_rp), types_prets(nom)');
+  cachedStaffLoans = allLoans || [];
+
+  renderGlobalActiveLoans();
+}
+
+function renderClientDossier() {
+  const clientId = document.getElementById('staff-client-filter').value;
+  const panel = document.getElementById('client-dossier-panel');
+  if (!clientId) return panel.classList.add('hidden');
+
+  const client = cachedClients.find(c => c.id === clientId);
+  if (!client) return;
+  panel.classList.remove('hidden');
+
+  document.getElementById('dossier-identity').innerHTML = `
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem;">
+      <div><strong>Numéro Client :</strong> <span style="color:var(--gold);">${client.identifiant}</span></div>
+      <div><strong>Nom & Prénom :</strong> ${client.nom_rp}</div>
+      <div><strong>Date de naissance :</strong> ${client.date_naissance_rp || 'Non renseignée'}</div>
+      <div><strong>Téléphone RP :</strong> ${client.telephone_rp || '-'}</div>
+      <div><strong>Email RP :</strong> ${client.email_rp || '-'}</div>
+    </div>
+  `;
+
+  const clientLoans = cachedStaffLoans.filter(l => l.client_id === clientId);
+  const pending = clientLoans.filter(l => l.statut === 'En attente');
+  const active = clientLoans.filter(l => l.statut === 'En cours');
+
+  document.getElementById('dossier-pending-loans').innerHTML = pending.length
+    ? pending.map(l => `
+      <tr>
+        <td>${l.types_prets?.nom || 'Prêt'}</td>
+        <td>${fmt(l.montant_prete)}</td>
+        <td>${fmt(l.montant_total_a_rembourser)}</td>
+        <td>${l.duree_jours_reels}j (${l.duree_jours_reels} mois RP)</td>
+        <td>
+          <button class="btn-sm btn-success" onclick="updateLoanStatus('${l.id}', 'En cours')">Accepter</button>
+          <button class="btn-sm btn-danger" onclick="updateLoanStatus('${l.id}', 'Refusé')">Refuser</button>
+        </td>
+      </tr>`).join('')
+    : '<tr><td colspan="5" style="color:var(--muted);">Aucune demande en attente pour ce client.</td></tr>';
+
+  document.getElementById('dossier-active-loans').innerHTML = active.length
+    ? active.map(l => {
+        const dejaPaye = Number(l.montant_rembourse || (l.jours_payes * l.mensualite_rp));
+        const reste = Math.max(0, l.montant_total_a_rembourser - dejaPaye);
+        const joursRestants = Math.max(0, l.duree_jours_reels - l.jours_payes);
+        return `<tr>
+          <td>${l.types_prets?.nom || 'Prêt'}</td>
+          <td>${fmt(l.montant_prete)}</td>
+          <td>${fmt(l.montant_total_a_rembourser)}</td>
+          <td style="color:var(--gold); font-weight:bold;">${fmt(reste)}</td>
+          <td><strong>${joursRestants}j</strong> (${joursRestants} mois RP)</td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="5" style="color:var(--muted);">Aucun prêt en cours pour ce client.</td></tr>';
+
+  const earlySelect = document.getElementById('early-loan-select');
+  earlySelect.innerHTML = active.length
+    ? active.map(l => {
+        const dejaPaye = Number(l.montant_rembourse || (l.jours_payes * l.mensualite_rp));
+        const reste = Math.max(0, l.montant_total_a_rembourser - dejaPaye);
+        return `<option value="${l.id}">${l.types_prets?.nom} - Emprunté : ${fmt(l.montant_prete)} | Reste : ${fmt(reste)}</option>`;
+      }).join('')
+    : '<option value="">Aucun prêt actif à rembourser</option>';
+
+  document.getElementById('form-early-repay').onsubmit = async (e) => {
+    e.preventDefault();
+    const loan = active.find(x => x.id === earlySelect.value);
+    const versement = Number(document.getElementById('early-amount').value);
+    if (!loan || versement <= 0) return;
+
+    const dejaPaye = Number(loan.montant_rembourse || (loan.jours_payes * loan.mensualite_rp));
+    const resteActuel = Math.max(0, loan.montant_total_a_rembourser - dejaPaye);
+    if (versement > resteActuel) return alert(`Montant trop élevé (Reste à payer : ${fmt(resteActuel)}).`);
+
+    const nouveauTotalPaye = dejaPaye + versement;
+    const nouveauReste = Math.max(0, loan.montant_total_a_rembourser - nouveauTotalPaye);
+    const joursRestants = Math.max(1, loan.duree_jours_reels - loan.jours_payes);
+    const nouvelleMensualite = nouveauReste === 0 ? 0 : Math.ceil(nouveauReste / joursRestants);
+    const nouveauStatut = nouveauReste === 0 ? 'Remboursé' : 'En cours';
+
+    await db.from('prets_legaux').update({
+      montant_rembourse: nouveauTotalPaye,
+      mensualite_rp: nouvelleMensualite,
+      statut: nouveauStatut
+    }).eq('id', loan.id);
+
+    alert(nouveauReste === 0 ? "Prêt soldé par anticipation !" : `Remboursement anticipé enregistré ! Nouveau reste : ${fmt(nouveauReste)}.`);
+    location.reload();
+  };
+}
+
+function renderGlobalActiveLoans() {
+  const activeLoans = cachedStaffLoans.filter(l => l.statut === 'En cours');
+  document.getElementById('staff-active-loans').innerHTML = activeLoans.length
+    ? activeLoans.map(l => {
+        const dejaPaye = Number(l.montant_rembourse || (l.jours_payes * l.mensualite_rp));
+        const reste = Math.max(0, l.montant_total_a_rembourser - dejaPaye);
+        const joursRestants = Math.max(0, l.duree_jours_reels - l.jours_payes);
+        return `<tr>
+          <td><strong>${l.profils?.identifiant}</strong></td>
+          <td>${l.profils?.nom_rp}</td>
+          <td>${fmt(l.mensualite_rp)}</td>
+          <td>${joursRestants}j (${joursRestants} mois RP)</td>
+          <td style="color:var(--gold);">${fmt(reste)}</td>
+          <td><button class="btn-sm" onclick="payOneDay('${l.id}')">+1 Jour Payé</button></td>
+        </tr>`;
+      }).join('')
+    : '<tr><td colspan="6" style="color:var(--muted);">Aucun prêt en cours.</td></tr>';
 }
 
 async function validateUser(id, statut) {
@@ -236,7 +347,7 @@ async function validateUser(id, statut) {
   }
   const { data: codeGenere, error } = await db.rpc('generer_matricule_et_role', { target_user_id: id, nouveau_role: 'Client_Legal' });
   if (error) return alert("Erreur : " + error.message);
-  alert(`Compte validé ! Matricule client attribué : ${codeGenere}`);
+  alert(`Compte approuvé ! Numéro client attribué : ${codeGenere}`);
   location.reload();
 }
 
@@ -245,10 +356,16 @@ async function updateLoanStatus(id, statut) {
   location.reload();
 }
 
-async function payOneDay(id, paid, totalDays) {
-  const nextPaid = paid + 1;
-  const statut = nextPaid >= totalDays ? 'Remboursé' : 'En cours';
-  await db.from('prets_legaux').update({ jours_payes: nextPaid, statut }).eq('id', id);
+async function payOneDay(id) {
+  const loan = cachedStaffLoans.find(x => x.id === id);
+  if (!loan) return;
+  const nextPaid = loan.jours_payes + 1;
+  const dejaPaye = Number(loan.montant_rembourse || (loan.jours_payes * loan.mensualite_rp));
+  const nouveauTotalPaye = Math.min(loan.montant_total_a_rembourser, dejaPaye + Number(loan.mensualite_rp));
+  const nouveauReste = Math.max(0, loan.montant_total_a_rembourser - nouveauTotalPaye);
+  const statut = (nextPaid >= loan.duree_jours_reels || nouveauReste === 0) ? 'Remboursé' : 'En cours';
+
+  await db.from('prets_legaux').update({ jours_payes: nextPaid, montant_rembourse: nouveauTotalPaye, statut }).eq('id', id);
   location.reload();
 }
 
@@ -256,7 +373,7 @@ async function payOneDay(id, paid, totalDays) {
 async function setupVIPSection() {
   document.getElementById('display-launder-rate').textContent = globalSettings.taux_commission_blanchiment;
   const { data: vips } = await db.from('profils').select('*').eq('role', 'Client_VIP');
-  document.getElementById('launder-client').innerHTML = (vips || []).map(v => `<option value="${v.id}">${v.nom_rp}</option>`).join('');
+  document.getElementById('launder-client').innerHTML = (vips || []).map(v => `<option value="${v.id}">${v.identifiant} - ${v.nom_rp}</option>`).join('');
 
   document.getElementById('form-launder')?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -270,10 +387,10 @@ async function setupVIPSection() {
     location.reload();
   });
 
-  const { data: ops } = await db.from('operations_blanchiment').select('*, profils(nom_rp)');
+  const { data: ops } = await db.from('operations_blanchiment').select('*, profils(identifiant, nom_rp)');
   const canEdit = ['Associe_Illegal', 'Patron'].includes(currentProfile.role);
   document.getElementById('launder-table').innerHTML = (ops || []).map(o => `
-    <tr><td>${o.profils?.nom_rp}</td><td>${fmt(o.argent_sale_depose)}</td><td>${o.taux_commission}%</td>
+    <tr><td>${o.profils?.identifiant} - ${o.profils?.nom_rp}</td><td>${fmt(o.argent_sale_depose)}</td><td>${o.taux_commission}%</td>
     <td style="color:var(--success); font-weight:bold;">${fmt(o.argent_propre_a_rendre)}</td><td>${o.statut}</td>
     <td>${canEdit && o.statut !== 'Terminé' ? `<button class="btn-sm btn-success" onclick="finishLaunder('${o.id}')">Marquer rendu</button>` : '-'}</td></tr>
   `).join('');
@@ -287,7 +404,22 @@ async function finishLaunder(id) {
 // --- ADMINISTRATION PATRON ---
 async function setupAdminSection() {
   document.getElementById('admin-comm-rate').value = globalSettings.taux_commission_blanchiment;
-  
+
+  document.getElementById('form-hire-employee').onsubmit = async (e) => {
+    e.preventDefault();
+    const { data: matricule, error } = await db.rpc('recruter_employe', {
+      p_nom_rp: document.getElementById('hire-nom').value.trim(),
+      p_dob: document.getElementById('hire-dob').value,
+      p_telephone: document.getElementById('hire-tel').value.trim(),
+      p_email_rp: document.getElementById('hire-mail').value.trim(),
+      p_role: document.getElementById('hire-role').value,
+      p_password: document.getElementById('hire-pass').value
+    });
+    if (error) return alert("Erreur lors du recrutement : " + error.message);
+    alert(`Employé recruté !\nMatricule de connexion : ${matricule}`);
+    location.reload();
+  };
+
   document.getElementById('form-update-commission').onsubmit = async (e) => {
     e.preventDefault();
     await db.from('parametres_entreprise').update({ taux_commission_blanchiment: Number(document.getElementById('admin-comm-rate').value) }).eq('id', 1);
@@ -311,17 +443,39 @@ async function setupAdminSection() {
     <td><button class="btn-sm btn-danger" onclick="disableLoanType('${t.id}')">Supprimer</button></td></tr>
   `).join('');
 
-  const { data: users } = await db.from('profils').select('*');
-  document.getElementById('admin-user-select').innerHTML = (users || []).map(u => `<option value="${u.id}">${u.nom_rp} (${u.identifiant} - ${u.role})</option>`).join('');
-   document.getElementById('form-update-role').onsubmit = async (e) => {
+  const { data: users } = await db.from('profils').select('*').order('identifiant');
+  document.getElementById('admin-user-select').innerHTML = (users || []).map(u => `<option value="${u.id}">${u.identifiant} - ${u.nom_rp} (${u.role})</option>`).join('');
+
+  const staffList = (users || []).filter(u => ['Employe_Standard', 'Associe_Illegal', 'Patron'].includes(u.role));
+  document.getElementById('admin-staff-directory').innerHTML = staffList.map(s => `
+    <tr>
+      <td><strong>${s.identifiant}</strong></td>
+      <td>${s.nom_rp}</td>
+      <td>${s.date_naissance_rp || '-'}</td>
+      <td>${s.telephone_rp || '-'}</td>
+      <td>${s.email_rp || '-'}</td>
+      <td><span class="badge badge-ok">${s.role}</span></td>
+      <td>${s.id !== currentUser.id ? `<button class="btn-sm btn-danger" onclick="fireEmployee('${s.id}', '${s.nom_rp}')">Virer</button>` : '<em>Vous</em>'}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('form-update-role').onsubmit = async (e) => {
     e.preventDefault();
     const targetId = document.getElementById('admin-user-select').value;
     const newRole = document.getElementById('admin-role-select').value;
     const { data: nouveauCode, error } = await db.rpc('generer_matricule_et_role', { target_user_id: targetId, nouveau_role: newRole });
     if (error) return alert("Erreur : " + error.message);
-    alert(`Rôle mis à jour ! Nouvel identifiant attribué : ${nouveauCode}`);
+    alert(`Rôle mis à jour ! Nouvel identifiant : ${nouveauCode}`);
     location.reload();
   };
+}
+
+async function fireEmployee(id, nom) {
+  if (!confirm(`Confirmer le licenciement de ${nom} ? Son accès employé sera immédiatement coupé.`)) return;
+  const { error } = await db.rpc('virer_employe', { target_user_id: id });
+  if (error) return alert("Erreur : " + error.message);
+  alert(`${nom} a été licencié et son accès a été révoqué.`);
+  location.reload();
 }
 
 async function disableLoanType(id) {
