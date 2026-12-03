@@ -248,79 +248,79 @@
     </section>
 
     <!-- =========================================================
-         3. GESTION DES PRÊTS (Calque BDD & Simulateur)
+         3. GESTION DES PRÊTS (Création & modification des offres)
          ========================================================= -->
     <section id="sec-gestion-prets" class="card" style="display: none;">
       <div class="section-title">
-        <h1>Gestion des prêts</h1>
+        <h1>Gestion des prêts — Offres de prêts</h1>
       </div>
 
       <div class="action-box" style="margin-top: 0;">
-        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Dossier de prêt (Calque BDD & Simulateur)</h2>
-
-        <div class="form-grid-2">
-          <div class="control-group">
-            <label for="gp-compte">Numéro de compte (C-xxxx / S-xxxx)</label>
-            <input type="text" id="gp-compte" placeholder="Ex. C-1024 ou S-0012" required>
-          </div>
-
-          <div class="control-group">
-            <label for="gp-offre">Offre de prêt (BDD <code>offres</code>)</label>
-            <select id="gp-offre"></select>
-          </div>
-
-          <div class="control-group">
-            <label for="gp-montant">Montant souhaité (€)</label>
-            <input type="number" id="gp-montant" min="100" step="50" value="5000" required>
-          </div>
-
-          <div class="control-group">
-            <label for="gp-duree">Durée (1 jour IRL = 1 mois RP)</label>
-            <input type="number" id="gp-duree" min="1" step="1" value="10" required>
-          </div>
-
-          <div class="control-group">
-            <label for="gp-statut">Statut du prêt (BDD <code>gestion_prets</code>)</label>
-            <select id="gp-statut">
-              <option value="En attente">En attente</option>
-              <option value="En cours">En cours</option>
-              <option value="Terminé">Terminé</option>
-              <option value="Refusé">Refusé</option>
-            </select>
-          </div>
-
-          <div class="control-group">
-            <label for="gp-pret-existant">Charger un prêt existant (optionnel)</label>
-            <select id="gp-pret-existant">
-              <option value="">-- Nouveau dossier de prêt --</option>
-            </select>
-          </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <h2 id="offre-form-title" style="font-size: 1.15rem; margin: 0;">Créer une offre de prêt</h2>
+          <button type="button" class="btn-secondary btn-sm" id="btn-reset-offre">Nouvelle offre</button>
         </div>
 
-        <div class="account-badge-info" id="gp-simu-resume" style="margin-bottom: 1rem;"></div>
+        <form id="form-offre-pret">
+          <input type="hidden" id="offre-edit-id">
 
-        <div class="inline-actions">
-          <button type="button" class="btn-primary" id="btn-gp-enregistrer">Enregistrer dans gestion_prets</button>
-          <button type="button" class="btn-success" id="btn-gp-accorder">Accorder le prêt (En cours + Facture P-xxxx)</button>
-        </div>
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="offre-nom">Nom de l'offre</label>
+              <input type="text" id="offre-nom" required placeholder="Ex. Prêt Personnel, Crédit Pro...">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-select-edit">Ou sélectionner une offre existante à modifier</label>
+              <select id="offre-select-edit">
+                <option value="">-- Créer une nouvelle offre --</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="offre-taux-interet">Taux d'intérêt (%)</label>
+              <input type="number" id="offre-taux-interet" required min="0" max="100" step="0.01" value="5">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-taux-assurance">Taux d'assurance (%)</label>
+              <input type="number" id="offre-taux-assurance" required min="0" max="100" step="0.01" value="1">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-montant-min">Montant minimum (€)</label>
+              <input type="number" id="offre-montant-min" min="0" step="50" value="1000">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-montant-max">Montant maximum (€)</label>
+              <input type="number" id="offre-montant-max" min="0" step="50" value="50000">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-duree-max">Durée maximale (mois RP / jours)</label>
+              <input type="number" id="offre-duree-max" min="1" step="1" value="30">
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary" id="btn-submit-offre">Enregistrer l'offre</button>
+        </form>
       </div>
 
-      <h2 style="font-size: 1.2rem; margin-top: 1.5rem;">Tous les dossiers de prêts (gestion_prets)</h2>
+      <h2 style="font-size: 1.2rem; margin-top: 1.5rem;">Offres de prêts existantes</h2>
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
-              <th>N° Demande / Offre</th>
-              <th>Compte</th>
-              <th>Montant</th>
-              <th>Restant dû</th>
-              <th>Mensualité</th>
-              <th>Durée</th>
-              <th>Statut</th>
+              <th>Offre</th>
+              <th>Intérêts</th>
+              <th>Assurance</th>
+              <th>Montant min / max</th>
+              <th>Durée max</th>
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody id="tbody-all-loans"></tbody>
+          <tbody id="tbody-offres-prets"></tbody>
         </table>
       </div>
     </section>
@@ -777,7 +777,6 @@
       e.target.reset();
       await chargerDonneesGlobales();
       rendreMonCompte();
-      rendreGestionPrets();
     });
 
     // =========================================================
@@ -827,7 +826,6 @@
       afficherAlerte(`Compte validé avec l'identifiant ${nouveauNumero}.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
-      rendreGestionPrets();
       await rendreAdministrations();
     };
 
@@ -970,7 +968,6 @@
       await chargerDonneesGlobales();
       rendreMonCompte();
       rendreGestionClient();
-      rendreGestionPrets();
       await rendreAdministrations();
     };
 
@@ -1024,7 +1021,6 @@
 
       afficherAlerte(`Durée ajustée à ${nouvelleDuree} mois RP. Nouvelle mensualité : ${formatEuro(nouvelleMens)}.`, 'success');
       rendreGestionClient();
-      rendreGestionPrets();
       selectionnerPretOperation(p.id);
     });
 
@@ -1050,7 +1046,6 @@
       afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} mois RP.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
-      rendreGestionPrets();
       selectionnerPretOperation(p.id);
     });
 
@@ -1083,7 +1078,6 @@
       );
       await chargerDonneesGlobales();
       rendreGestionClient();
-      rendreGestionPrets();
       const pretMaj = pretsCache.find(item => String(item.id) === String(p.id));
       if (pretMaj && pretMaj.statut === 'En cours') {
         selectionnerPretOperation(p.id);
@@ -1094,219 +1088,142 @@
     });
 
     // =========================================================
-    // 3. GESTION DES PRÊTS (Calque BDD & Simulateur)
+    // 3. GESTION DES PRÊTS (Création & modification des offres)
     // =========================================================
-    const gpSelOffre = document.getElementById('gp-offre');
-    const gpSelExistant = document.getElementById('gp-pret-existant');
-    const gpInpCompte = document.getElementById('gp-compte');
-    const gpInpMontant = document.getElementById('gp-montant');
-    const gpInpDuree = document.getElementById('gp-duree');
-    const gpSelStatut = document.getElementById('gp-statut');
-    const gpResumeEl = document.getElementById('gp-simu-resume');
+    const offreEditIdInput = document.getElementById('offre-edit-id');
+    const offreSelectEdit = document.getElementById('offre-select-edit');
+    const offreFormTitle = document.getElementById('offre-form-title');
+    const offreBtnSubmit = document.getElementById('btn-submit-offre');
 
-    function calculerSimulationPret() {
-      const offreVal = gpSelOffre.value;
-      const offre = offresCache.find(
-        o => String(o.nom_offre ?? o.nom_pret ?? o.id) === String(offreVal)
-      ) || { taux_interet: 5, taux_assurance: 1 };
-
-      const montant = Math.max(0, parseFloat(gpInpMontant.value) || 0);
-      const duree = Math.max(1, parseInt(gpInpDuree.value, 10) || 1);
-      const tauxInteret = parseFloat(offre.taux_interet) || 0;
-      const tauxAssurance = parseFloat(offre.taux_assurance) || 0;
-
-      const coutPret = montant * (tauxInteret / 100);
-      const coutAssurance = montant * (tauxAssurance / 100);
-      const montantTotalDu = montant + coutPret + coutAssurance;
-      const mensualite = montantTotalDu / duree;
-
-      return {
-        nomOffre: offre.nom_pret || offre.nom_offre || 'Prêt standard',
-        montant,
-        duree,
-        tauxInteret,
-        tauxAssurance,
-        coutPret,
-        coutAssurance,
-        montantTotalDu,
-        mensualite
-      };
+    function reinitialiserFormulaireOffre() {
+      offreEditIdInput.value = '';
+      offreSelectEdit.value = '';
+      document.getElementById('offre-nom').value = '';
+      document.getElementById('offre-taux-interet').value = '5';
+      document.getElementById('offre-taux-assurance').value = '1';
+      document.getElementById('offre-montant-min').value = '1000';
+      document.getElementById('offre-montant-max').value = '50000';
+      document.getElementById('offre-duree-max').value = '30';
+      offreFormTitle.textContent = 'Créer une offre de prêt';
+      offreBtnSubmit.textContent = 'Créer l\'offre';
     }
 
-    function rafraichirResumeGestionPrets() {
-      const s = calculerSimulationPret();
-      gpResumeEl.innerHTML = `
-        Offre : <strong>${s.nomOffre}</strong> (Int. ${s.tauxInteret}% • Ass. ${s.tauxAssurance}%)<br>
-        Coût intérêt : <strong>${formatEuro(s.coutPret)}</strong> • Coût assurance : <strong>${formatEuro(s.coutAssurance)}</strong><br>
-        Total dû : <strong>${formatEuro(s.montantTotalDu)}</strong> • Mensualité : <strong>${formatEuro(s.mensualite)}</strong> / mois RP (${s.duree}j)
-      `;
-    }
+    window.chargerOffrePourEdition = function(offreId) {
+      const o = offresCache.find(item => String(item.id) === String(offreId));
+      if (!o) {
+        reinitialiserFormulaireOffre();
+        return;
+      }
+      offreEditIdInput.value = o.id;
+      offreSelectEdit.value = String(o.id);
+      document.getElementById('offre-nom').value = o.nom_pret || o.nom_offre || '';
+      document.getElementById('offre-taux-interet').value = o.taux_interet ?? 0;
+      document.getElementById('offre-taux-assurance').value = o.taux_assurance ?? 0;
+      document.getElementById('offre-montant-min').value = o.montant_min ?? 0;
+      document.getElementById('offre-montant-max').value = o.montant_max ?? 0;
+      document.getElementById('offre-duree-max').value = o.duree_max_jours ?? o.duree_max ?? 30;
+      offreFormTitle.textContent = `Modifier l'offre : ${o.nom_pret || o.nom_offre || ''}`;
+      offreBtnSubmit.textContent = 'Mettre à jour l\'offre';
+    };
 
     function rendreGestionPrets() {
-      const currentOffre = gpSelOffre.value;
-      gpSelOffre.innerHTML = offresCache.length
-        ? offresCache.map(o => {
-            const nom = o.nom_pret || o.nom_offre || 'Offre';
-            return `<option value="${nom}">${nom} (${o.taux_interet ?? 0}% / ${o.taux_assurance ?? 0}%)</option>`;
-          }).join('')
-        : '<option value="Prêt standard">Prêt standard (5% / 1%)</option>';
-      if (currentOffre) gpSelOffre.value = currentOffre;
+      const currentEdit = offreEditIdInput.value;
+      offreSelectEdit.innerHTML = '<option value="">-- Créer une nouvelle offre --</option>' +
+        offresCache.map(o => {
+          const nom = o.nom_pret || o.nom_offre || 'Offre';
+          return `<option value="${o.id}">${nom} (Int. ${o.taux_interet ?? 0}% / Ass. ${o.taux_assurance ?? 0}%)</option>`;
+        }).join('');
+      if (currentEdit) offreSelectEdit.value = currentEdit;
 
-      const currentExistant = gpSelExistant.value;
-      gpSelExistant.innerHTML = '<option value="">-- Nouveau dossier de prêt --</option>' +
-        pretsCache.map(p => `<option value="${p.id}">${p.numero_demande || p.id} — ${p.numero_compte} (${p.statut})</option>`).join('');
-      if (currentExistant) gpSelExistant.value = currentExistant;
-
-      if (selectedClientId && !gpInpCompte.value) {
-        const cli = utilisateursCache.find(u => u.id === selectedClientId);
-        if (cli) gpInpCompte.value = cli.numero_compte || '';
-      }
-
-      rafraichirResumeGestionPrets();
-
-      const tbodyAll = document.getElementById('tbody-all-loans');
-      tbodyAll.innerHTML = pretsCache.length ? pretsCache.map(p => {
-        const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
-        const mens = getMensualitePret(p);
-        const duree = getDureePret(p);
+      const tbodyOffres = document.getElementById('tbody-offres-prets');
+      tbodyOffres.innerHTML = offresCache.length ? offresCache.map(o => {
+        const nom = o.nom_pret || o.nom_offre || 'Offre';
+        const minM = o.montant_min !== null && o.montant_min !== undefined ? formatEuro(o.montant_min) : '-';
+        const maxM = o.montant_max !== null && o.montant_max !== undefined ? formatEuro(o.montant_max) : '-';
+        const dMax = o.duree_max_jours ?? o.duree_max ?? '-';
         return `
           <tr>
-            <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
-            <td>${formaterActeur(p.numero_compte)}</td>
-            <td>${formatEuro(p.montant_souhaite)}</td>
-            <td>${formatEuro(restant)}</td>
-            <td>${formatEuro(mens)} / mois</td>
-            <td>${duree} mois RP</td>
-            <td>${pillStatut(p.statut)}</td>
-            <td class="inline-actions">
-              <button type="button" class="btn-sm btn-secondary" onclick="chargerPretDansFormulaire('${p.id}')">Charger</button>
-              ${p.statut === 'En attente' ? `
-                <button type="button" class="btn-sm btn-success" onclick="changerStatutPret('${p.id}', 'En cours')">Accepter</button>
-                <button type="button" class="btn-sm btn-danger" onclick="changerStatutPret('${p.id}', 'Refusé')">Refuser</button>
-              ` : ''}
+            <td><strong>${nom}</strong></td>
+            <td>${o.taux_interet ?? 0} %</td>
+            <td>${o.taux_assurance ?? 0} %</td>
+            <td>${minM} — ${maxM}</td>
+            <td>${dMax !== '-' ? `${dMax} mois RP` : '-'}</td>
+            <td>
+              <button type="button" class="btn-sm btn-secondary" onclick="chargerOffrePourEdition('${o.id}')">Modifier</button>
             </td>
           </tr>
         `;
-      }).join('') : '<tr><td colspan="8" style="color:var(--text-muted);">Aucun dossier de prêt enregistré.</td></tr>';
+      }).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucune offre de prêt enregistrée.</td></tr>';
     }
 
-    window.chargerPretDansFormulaire = function(pretId) {
-      const p = pretsCache.find(item => String(item.id) === String(pretId));
-      if (!p) return;
-      gpSelExistant.value = p.id;
-      gpInpCompte.value = p.numero_compte || '';
-      gpInpMontant.value = p.montant_souhaite ?? 1000;
-      gpInpDuree.value = p.duree_souhaitee_jours ?? 1;
-      gpSelStatut.value = p.statut || 'En attente';
-      if (p.nom_offre) gpSelOffre.value = p.nom_offre;
-      rafraichirResumeGestionPrets();
-    };
-
-    [gpSelOffre, gpInpMontant, gpInpDuree].forEach(el => {
-      el.addEventListener('input', rafraichirResumeGestionPrets);
-      el.addEventListener('change', rafraichirResumeGestionPrets);
-    });
-
-    gpSelExistant.addEventListener('change', () => {
-      if (gpSelExistant.value) {
-        chargerPretDansFormulaire(gpSelExistant.value);
+    offreSelectEdit.addEventListener('change', (e) => {
+      if (e.target.value) {
+        chargerOffrePourEdition(e.target.value);
+      } else {
+        reinitialiserFormulaireOffre();
       }
     });
 
-    async function sauvegarderPretGestion(forcerStatut = null) {
+    document.getElementById('btn-reset-offre').addEventListener('click', reinitialiserFormulaireOffre);
+
+    document.getElementById('form-offre-pret').addEventListener('submit', async (e) => {
+      e.preventDefault();
       const client = verifierDbPret();
-      const compte = gpInpCompte.value.trim();
-      if (!compte) {
-        afficherAlerte('Veuillez renseigner un numéro de compte (C-xxxx ou S-xxxx).', 'error');
+      const editId = offreEditIdInput.value || null;
+      const nomOffre = document.getElementById('offre-nom').value.trim();
+      const tauxInteret = parseFloat(document.getElementById('offre-taux-interet').value) || 0;
+      const tauxAssurance = parseFloat(document.getElementById('offre-taux-assurance').value) || 0;
+      const montantMin = parseFloat(document.getElementById('offre-montant-min').value) || 0;
+      const montantMax = parseFloat(document.getElementById('offre-montant-max').value) || 0;
+      const dureeMax = Math.max(1, parseInt(document.getElementById('offre-duree-max').value, 10) || 1);
+
+      if (!nomOffre) {
+        afficherAlerte('Veuillez saisir un nom d\'offre.', 'error');
         return;
       }
 
-      const sim = calculerSimulationPret();
-      const statutFinal = forcerStatut || gpSelStatut.value;
-      const existantId = gpSelExistant.value || null;
-      const restantDu = statutFinal === 'Terminé' ? 0 : sim.montantTotalDu;
-
+      const sampleOffre = offresCache[0] || {};
       const payload = {
-        numero_compte: compte,
-        nom_offre: sim.nomOffre,
-        montant_souhaite: sim.montant,
-        duree_souhaitee_jours: sim.duree,
-        taux_interet: sim.tauxInteret,
-        taux_assurance: sim.tauxAssurance,
-        cout_pret: sim.coutPret,
-        cout_assurance: sim.coutAssurance,
-        montant_total_du: sim.montantTotalDu,
-        restant_du: restantDu,
-        statut: statutFinal
+        taux_interet: tauxInteret,
+        taux_assurance: tauxAssurance,
+        montant_min: montantMin,
+        montant_max: montantMax
       };
 
-      let numeroDemande = null;
-      let pretIdCible = existantId;
-
-      if (existantId) {
-        const existant = pretsCache.find(item => String(item.id) === String(existantId));
-        numeroDemande = existant?.numero_demande || null;
-        const { error } = await client.from('gestion_prets').update(payload).eq('id', existantId);
-        if (error) {
-          afficherAlerte('Erreur mise à jour prêt : ' + error.message, 'error');
-          return;
-        }
-      } else {
-        numeroDemande = genererNumeroDemande();
-        const { data: inserted, error } = await client
-          .from('gestion_prets')
-          .insert([{ ...payload, numero_demande: numeroDemande }])
-          .select()
-          .single();
-
-        if (error) {
-          afficherAlerte('Erreur création prêt : ' + error.message, 'error');
-          return;
-        }
-        pretIdCible = inserted?.id;
+      if ('nom_pret' in sampleOffre || !('nom_offre' in sampleOffre)) {
+        payload.nom_pret = nomOffre;
+      }
+      if ('nom_offre' in sampleOffre) {
+        payload.nom_offre = nomOffre;
+      }
+      if ('duree_max_jours' in sampleOffre || !('duree_max' in sampleOffre)) {
+        payload.duree_max_jours = dureeMax;
+      }
+      if ('duree_max' in sampleOffre) {
+        payload.duree_max = dureeMax;
       }
 
-      if (statutFinal === 'En cours') {
-        const numFacture = genererNumeroFactureAleatoire('P');
-        const { error: facErr } = await client.from('facture').insert([{
-          numero_facture: numFacture,
-          date: new Date().toISOString(),
-          motif_depense: 'Accord de prêt',
-          montant_depense: Math.abs(sim.montant),
-          numero_employe: currentStaff ? currentStaff.numero_compte : null,
-          numero_client: compte,
-          numero_demande: numeroDemande
-        }]);
-
-        if (facErr) {
-          afficherAlerte('Prêt enregistré, mais erreur facture : ' + facErr.message, 'error');
+      if (editId) {
+        const { error } = await client.from('offres').update(payload).eq('id', editId);
+        if (error) {
+          afficherAlerte('Erreur modification offre : ' + error.message, 'error');
           return;
         }
-
-        await client.rpc('appliquer_mouvement_finance', {
-          p_delta_revenu: 0,
-          p_delta_depense: Math.abs(sim.montant),
-          p_delta_solde: -Math.abs(sim.montant),
-          p_delta_argent_sale: 0
-        });
-
-        afficherAlerte(
-          `Prêt ${numeroDemande || pretIdCible} accordé (${formatEuro(sim.montant)}) — Facture ${numFacture} générée.`,
-          'success'
-        );
+        afficherAlerte(`Offre "${nomOffre}" mise à jour.`, 'success');
       } else {
-        afficherAlerte(`Dossier de prêt enregistré (${statutFinal}).`, 'success');
+        const { error } = await client.from('offres').insert([payload]);
+        if (error) {
+          afficherAlerte('Erreur création offre : ' + error.message, 'error');
+          return;
+        }
+        afficherAlerte(`Offre "${nomOffre}" créée.`, 'success');
       }
 
       await chargerDonneesGlobales();
+      reinitialiserFormulaireOffre();
       rendreMonCompte();
-      rendreGestionClient();
       rendreGestionPrets();
-      await rendreAdministrations();
-    }
-
-    document.getElementById('btn-gp-enregistrer').addEventListener('click', () => sauvegarderPretGestion(null));
-    document.getElementById('btn-gp-accorder').addEventListener('click', () => sauvegarderPretGestion('En cours'));
+    });
 
     // =========================================================
     // 4. ADMINISTRATIONS
@@ -1451,7 +1368,6 @@
       afficherAlerte(`Utilisateur promu Staff avec l'identifiant ${nouveauNumeroStaff}.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
-      rendreGestionPrets();
       await rendreAdministrations();
     });
 
