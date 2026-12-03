@@ -166,7 +166,7 @@ async function loadAllData(isStaff, isVIP, isPatron) {
   setupClientSection();
   if (isStaff) await setupStaffSection();
   if (isVIP) await setupVIPSection();
-  if (isPatron) await setupAdminSection();
+  if (isPatron) await ;
 }
 
 function showSection(id) {
@@ -516,7 +516,8 @@ async function setupAdminSection() {
   const { data: users } = await db.from('profils').select('*').order('identifiant');
   document.getElementById('admin-user-select').innerHTML = (users || []).map(u => `<option value="${u.id}">${u.identifiant} - ${u.nom_rp} (${u.role})</option>`).join('');
 
-  const staffList = (users || []).filter(u => ['Employe_Standard', 'Associe_Illegal', 'Patron'].includes(u.role));
+    const staffList = (users || []).filter(u => ['Employe_Standard', 'Associe_Illegal', 'Patron'].includes(u.role));
+  window.cachedStaffList = staffList;
   document.getElementById('admin-staff-directory').innerHTML = staffList.map(s => `
     <tr>
       <td><strong>${s.identifiant}</strong></td>
@@ -525,9 +526,28 @@ async function setupAdminSection() {
       <td>${s.telephone_rp || '-'}</td>
       <td>${s.email_rp || '-'}</td>
       <td><span class="badge badge-ok">${s.role}</span></td>
-      <td>${s.id !== currentUser.id ? `<button class="btn-sm btn-danger" onclick="fireEmployee('${s.id}', '${s.nom_rp}')">Virer</button>` : '<em>Vous</em>'}</td>
+      <td>
+        <button type="button" class="btn-sm" onclick="openEditEmployee('${s.id}')">Éditer</button>
+        ${s.id !== currentUser.id ? `<button type="button" class="btn-sm btn-danger" onclick="fireEmployee('${s.id}', '${s.nom_rp}')">Virer</button>` : ''}
+      </td>
     </tr>
   `).join('');
+
+  document.getElementById('form-edit-employee').onsubmit = async (e) => {
+    e.preventDefault();
+    const { data: matriculeFinal, error } = await db.rpc('editer_employe', {
+      target_user_id: document.getElementById('edit-emp-id').value,
+      p_nom_rp: document.getElementById('edit-emp-nom').value.trim(),
+      p_dob: document.getElementById('edit-emp-dob').value,
+      p_telephone: document.getElementById('edit-emp-tel').value.trim(),
+      p_email_rp: document.getElementById('edit-emp-mail').value.trim(),
+      p_role: document.getElementById('edit-emp-role').value,
+      p_new_password: document.getElementById('edit-emp-pass').value.trim() || null
+    });
+    if (error) return alert("Erreur lors de la modification : " + error.message);
+    alert(`Fiche employé mise à jour ! (Matricule : ${matriculeFinal})`);
+    location.reload();
+  };
 
   document.getElementById('form-update-role').onsubmit = async (e) => {
     e.preventDefault();
@@ -573,4 +593,21 @@ async function disableLoanType(id) {
   await db.from('types_prets').update({ actif: false }).eq('id', id);
   location.reload();
 }
+function openEditEmployee(id) {
+  const emp = (window.cachedStaffList || []).find(x => x.id === id);
+  if (!emp) return;
+  document.getElementById('edit-emp-title').textContent = `Modifier la fiche de ${emp.nom_rp} (${emp.identifiant})`;
+  document.getElementById('edit-emp-id').value = emp.id;
+  document.getElementById('edit-emp-nom').value = emp.nom_rp;
+  document.getElementById('edit-emp-dob').value = emp.date_naissance_rp || '';
+  document.getElementById('edit-emp-tel').value = emp.telephone_rp || '';
+  document.getElementById('edit-emp-mail').value = emp.email_rp || '';
+  document.getElementById('edit-emp-role').value = emp.role;
+  document.getElementById('edit-emp-pass').value = '';
+  document.getElementById('edit-employee-panel').classList.remove('hidden');
+  document.getElementById('edit-employee-panel').scrollIntoView({ behavior: 'smooth' });
+}
 
+function closeEditEmployee() {
+  document.getElementById('edit-employee-panel').classList.add('hidden');
+}
