@@ -29,7 +29,7 @@
       <form id="form-login">
         <div class="control-group">
           <label for="login-compte">Numéro de compte</label>
-          <input type="text" id="login-compte" required placeholder="Ex. : C-123456">
+          <input type="text" id="login-compte" required placeholder="Ex. : C-1234 ou S-1234">
         </div>
 
         <div class="control-group">
@@ -61,7 +61,7 @@
         <form id="form-forgot-verify">
           <div class="control-group">
             <label for="forgot-compte">Numéro de compte</label>
-            <input type="text" id="forgot-compte" required placeholder="Ex. : C-123456">
+            <input type="text" id="forgot-compte" required placeholder="Ex. : C-1234 ou S-1234">
           </div>
 
           <div class="control-group">
@@ -220,11 +220,6 @@
     document.getElementById('btn-show-forgot').addEventListener('click', afficherVueMotDePasseOublieEtape1);
     document.getElementById('btn-back-login-1').addEventListener('click', afficherVueConnexion);
     document.getElementById('btn-back-login-2').addEventListener('click', afficherVueConnexion);
-
-    function genererNumeroCompteClient() {
-      const code = Math.floor(100000 + Math.random() * 900000);
-      return `C-${code}`;
-    }
 
     function redirigerSelonProfil(profil) {
       if (!profil) return;
@@ -403,7 +398,7 @@
       afficherAlerte('Mot de passe mis à jour. Vous pouvez maintenant vous connecter.', 'success');
     });
 
-    // OUVERTURE DE COMPTE
+    // OUVERTURE DE COMPTE (Format C-xxxx)
     formRegister.addEventListener('submit', async (e) => {
       e.preventDefault();
       cacherAlerte();
@@ -441,7 +436,15 @@
         return;
       }
 
-      const numeroCompte = genererNumeroCompteClient();
+      let numeroCompte;
+      try {
+        numeroCompte = await genererNumeroCompteUnique('Client');
+      } catch (genError) {
+        afficherAlerte(genError.message, 'error');
+        btn.disabled = false;
+        btn.textContent = "Créer la demande d'ouverture de compte";
+        return;
+      }
 
       const { error: insertError } = await db
         .from('utilisateurs')
