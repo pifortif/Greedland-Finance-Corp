@@ -55,7 +55,7 @@
                 <input type="number" id="my-loan-montant" required min="100" step="50">
               </div>
               <div class="control-group">
-                <label for="my-loan-duree">Durée souhaitée (mois RP / jours)</label>
+                <label for="my-loan-duree">Durée souhaitée </label>
                 <input type="number" id="my-loan-duree" required min="1" step="1">
               </div>
             </div>
@@ -194,7 +194,7 @@
 
               <!-- 1. Ajustement durée -> modifie mensualité -->
               <div class="control-group">
-                <label for="op-new-duree">Ajuster la durée (mois RP / jours) → modifie mensualité</label>
+                <label for="op-new-duree">Ajuster la durée  → modifie mensualité</label>
                 <div class="inline-actions">
                   <input type="number" id="op-new-duree" min="1" step="1" style="flex: 1;">
                   <button type="button" class="btn-secondary" id="btn-apply-duree">Appliquer durée</button>
@@ -298,12 +298,17 @@
             </div>
 
             <div class="control-group">
-              <label for="offre-duree-max">Durée maximale (mois RP / jours)</label>
-              <input type="number" id="offre-duree-max" min="1" step="1" value="30">
+              <label for="offre-duree-min">Durée minimale </label>
+              <input type="number" id="offre-duree-min" required min="1" step="1" value="1">
+            </div>
+
+            <div class="control-group">
+              <label for="offre-duree-max">Durée maximale </label>
+              <input type="number" id="offre-duree-max" required min="1" step="1" value="30">
             </div>
           </div>
 
-          <button type="submit" class="btn-primary" id="btn-submit-offre">Enregistrer l'offre</button>
+          <button type="submit" class="btn-primary" id="btn-submit-offre">Créer l'offre</button>
         </form>
       </div>
 
@@ -316,7 +321,7 @@
               <th>Intérêts</th>
               <th>Assurance</th>
               <th>Montant min / max</th>
-              <th>Durée max</th>
+              <th>Durée min / max</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -522,7 +527,7 @@
     let pretsCache = [];
     let selectedClientId = null;
 
-    // État local de durée restante par prêt (en mois RP / jours)
+    // État local de durée restante par prêt (
     const dureeRestanteParPret = {};
 
     const alertBox = document.getElementById('alert-box');
@@ -716,8 +721,8 @@
           <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
           <td>${formatEuro(p.montant_souhaite)}</td>
           <td>${formatEuro(p.restant_du ?? p.montant_total_du)}</td>
-          <td>${formatEuro(getMensualitePret(p))} / mois</td>
-          <td>${getDureePret(p)} mois RP (${p.duree_souhaitee_jours}j)</td>
+          <td>${formatEuro(getMensualitePret(p))} / Jour </td>
+          <td>${getDureePret(p)} Jour (${p.duree_souhaitee_jours}j)</td>
           <td>${pillStatut(p.statut)}</td>
         </tr>
       `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucun prêt en cours ou demande en attente.</td></tr>';
@@ -861,8 +866,8 @@
             <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
             <td>${formatEuro(p.montant_souhaite)}</td>
             <td>${formatEuro(restant)}</td>
-            <td>${formatEuro(mens)} / mois</td>
-            <td>${duree} mois RP</td>
+            <td>${formatEuro(mens)} / Jour </td>
+            <td>${duree}</td>
             <td>${pillStatut(p.statut)}</td>
             <td class="inline-actions">
               ${p.statut === 'En attente' ? `
@@ -993,7 +998,7 @@
       const duree = getDureePret(p);
 
       document.getElementById('loan-ops-summary').innerHTML =
-        `Restant dû : <strong>${formatEuro(restant)}</strong> • Mensualité actuelle : <strong>${formatEuro(mens)}</strong> • Durée : <strong>${duree} mois RP</strong>`;
+        `Restant dû : <strong>${formatEuro(restant)}</strong> • Mensualité actuelle : <strong>${formatEuro(mens)}</strong> • Durée : <strong>${duree} </strong>`;
       document.getElementById('op-new-duree').value = duree;
       document.getElementById('op-new-mensualite').value = mens.toFixed(2);
       document.getElementById('op-anticipation-montant').value = '';
@@ -1019,7 +1024,7 @@
       const updatedLoan = pretsCache.find(item => String(item.id) === String(p.id)) || p;
       const nouvelleMens = getMensualitePret({ ...updatedLoan, duree_souhaitee_jours: nouvelleDuree });
 
-      afficherAlerte(`Durée ajustée à ${nouvelleDuree} mois RP. Nouvelle mensualité : ${formatEuro(nouvelleMens)}.`, 'success');
+      afficherAlerte(`Durée ajustée à ${nouvelleDuree} . Nouvelle mensualité : ${formatEuro(nouvelleMens)}.`, 'success');
       rendreGestionClient();
       selectionnerPretOperation(p.id);
     });
@@ -1043,7 +1048,7 @@
       }
 
       dureeRestanteParPret[p.id] = nouvelleDuree;
-      afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} mois RP.`, 'success');
+      afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} jours.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
       selectionnerPretOperation(p.id);
@@ -1103,6 +1108,7 @@
       document.getElementById('offre-taux-assurance').value = '1';
       document.getElementById('offre-montant-min').value = '1000';
       document.getElementById('offre-montant-max').value = '50000';
+      document.getElementById('offre-duree-min').value = '1';
       document.getElementById('offre-duree-max').value = '30';
       offreFormTitle.textContent = 'Créer une offre de prêt';
       offreBtnSubmit.textContent = 'Créer l\'offre';
@@ -1121,6 +1127,7 @@
       document.getElementById('offre-taux-assurance').value = o.taux_assurance ?? 0;
       document.getElementById('offre-montant-min').value = o.montant_min ?? 0;
       document.getElementById('offre-montant-max').value = o.montant_max ?? 0;
+      document.getElementById('offre-duree-min').value = o.duree_min_jours ?? 1;
       document.getElementById('offre-duree-max').value = o.duree_max_jours ?? o.duree_max ?? 30;
       offreFormTitle.textContent = `Modifier l'offre : ${o.nom_pret || o.nom_offre || ''}`;
       offreBtnSubmit.textContent = 'Mettre à jour l\'offre';
@@ -1140,6 +1147,7 @@
         const nom = o.nom_pret || o.nom_offre || 'Offre';
         const minM = o.montant_min !== null && o.montant_min !== undefined ? formatEuro(o.montant_min) : '-';
         const maxM = o.montant_max !== null && o.montant_max !== undefined ? formatEuro(o.montant_max) : '-';
+        const dMin = o.duree_min_jours ?? 1;
         const dMax = o.duree_max_jours ?? o.duree_max ?? '-';
         return `
           <tr>
@@ -1147,7 +1155,7 @@
             <td>${o.taux_interet ?? 0} %</td>
             <td>${o.taux_assurance ?? 0} %</td>
             <td>${minM} — ${maxM}</td>
-            <td>${dMax !== '-' ? `${dMax} mois RP` : '-'}</td>
+            <td>${dMin} — ${dMax !== '-' ? `${dMax} ` : '-'}</td>
             <td>
               <button type="button" class="btn-sm btn-secondary" onclick="chargerOffrePourEdition('${o.id}')">Modifier</button>
             </td>
@@ -1175,7 +1183,8 @@
       const tauxAssurance = parseFloat(document.getElementById('offre-taux-assurance').value) || 0;
       const montantMin = parseFloat(document.getElementById('offre-montant-min').value) || 0;
       const montantMax = parseFloat(document.getElementById('offre-montant-max').value) || 0;
-      const dureeMax = Math.max(1, parseInt(document.getElementById('offre-duree-max').value, 10) || 1);
+      const dureeMin = Math.max(1, parseInt(document.getElementById('offre-duree-min').value, 10) || 1);
+      const dureeMax = Math.max(dureeMin, parseInt(document.getElementById('offre-duree-max').value, 10) || dureeMin);
 
       if (!nomOffre) {
         afficherAlerte('Veuillez saisir un nom d\'offre.', 'error');
@@ -1187,7 +1196,8 @@
         taux_interet: tauxInteret,
         taux_assurance: tauxAssurance,
         montant_min: montantMin,
-        montant_max: montantMax
+        montant_max: montantMax,
+        duree_min_jours: dureeMin
       };
 
       if ('nom_pret' in sampleOffre || !('nom_offre' in sampleOffre)) {
