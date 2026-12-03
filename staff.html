@@ -273,7 +273,7 @@
               <thead>
                 <tr>
                   <th>Comptes</th>
-                  <th>Argent sale</th>
+                  <th id="th-finance-sale">Argent sale</th>
                   <th>Mis à jour</th>
                 </tr>
               </thead>
@@ -300,7 +300,7 @@
         </div>
       </div>
 
-      <div class="grid-2-cols">
+      <div class="grid-2-cols" id="admin-row-promotion-illegal">
         <div class="action-box" style="margin-top: 0;">
           <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Promouvoir un Client en Staff (C-xxxx → S-xxxx)</h2>
           <form id="form-promote-client">
@@ -320,7 +320,7 @@
           </form>
         </div>
 
-        <div class="action-box" style="margin-top: 0;" id="box-illegal-access">
+        <div class="action-box" style="margin-top: 0; display: none;" id="box-illegal-access">
           <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Gestion de l'accès illégal</h2>
           <p id="illegal-access-notice" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
             Réservé aux membres disposant de l'accès illégal autorisé.
@@ -389,7 +389,7 @@
                 <th>Nom & Prénom</th>
                 <th>Rôle</th>
                 <th>Statut</th>
-                <th>Accès illégal</th>
+                <th id="th-staff-illegal">Accès illégal</th>
                 <th>Actions Staff</th>
               </tr>
             </thead>
@@ -400,7 +400,7 @@
     </section>
 
     <!-- =========================================================
-         4. BLANCHIMENT
+         4. BLANCHIMENT (masqué si acces_illegal !== 'Autorisé')
          ========================================================= -->
     <section id="sec-blanchiment" class="card" style="display: none;">
       <div class="section-title">
@@ -437,6 +437,7 @@
 
   <script>
     let currentStaff = null;
+    let hasIllegal = false;
     let offresCache = [];
     let utilisateursCache = [];
     let pretsCache = [];
@@ -487,10 +488,47 @@
       return numeroCompte;
     }
 
+    function estFactureIllegale(f) {
+      const motifs = `${f.motif_revenu || ''} ${f.motif_depense || ''}`.toLowerCase();
+      return (
+        motifs.includes('capital à risque') ||
+        motifs.includes('blanchiment') ||
+        motifs.includes('illégal') ||
+        motifs.includes('illegal') ||
+        (f.montant_sale !== null && f.montant_sale !== undefined && parseFloat(f.montant_sale) > 0) ||
+        (f.commission !== null && f.commission !== undefined && parseFloat(f.commission) > 0) ||
+        Boolean(f.numero_dossier)
+      );
+    }
+
+    function appliquerVisibiliteIllegale() {
+      const tabBlanchiment = document.getElementById('nav-tab-blanchiment');
+      const secBlanchiment = document.getElementById('sec-blanchiment');
+      const boxIllegal = document.getElementById('box-illegal-access');
+      const thFinanceSale = document.getElementById('th-finance-sale');
+      const thStaffIllegal = document.getElementById('th-staff-illegal');
+
+      if (!hasIllegal) {
+        tabBlanchiment.style.display = 'none';
+        tabBlanchiment.disabled = true;
+        secBlanchiment.style.display = 'none';
+        boxIllegal.style.display = 'none';
+        if (thFinanceSale) thFinanceSale.style.display = 'none';
+        if (thStaffIllegal) thStaffIllegal.style.display = 'none';
+      } else {
+        tabBlanchiment.style.display = '';
+        tabBlanchiment.disabled = false;
+        boxIllegal.style.display = '';
+        if (thFinanceSale) thFinanceSale.style.display = '';
+        if (thStaffIllegal) thStaffIllegal.style.display = '';
+      }
+    }
+
     document.querySelectorAll('.nav-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
         const target = btn.dataset.section;
+        if (target === 'blanchiment' && !hasIllegal) return;
         document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         document.querySelectorAll('main > section').forEach(sec => {
@@ -509,24 +547,14 @@
       }
 
       currentStaff = profil;
+      hasIllegal = currentStaff.acces_illegal === 'Autorisé';
       document.getElementById('staff-main').style.display = 'block';
 
-      const hasIllegal = currentStaff.acces_illegal === 'Autorisé';
       document.getElementById('header-staff-info').innerHTML =
         `<strong>${currentStaff.numero_compte}</strong> • ${currentStaff.prenom} ${currentStaff.nom} (${currentStaff.role_staff || 'Staff'})` +
         (hasIllegal ? ' • <span style="color:var(--warning);font-weight:700;">Accès illégal</span>' : '');
 
-      const tabBlanchiment = document.getElementById('nav-tab-blanchiment');
-      if (!hasIllegal) {
-        tabBlanchiment.disabled = true;
-        tabBlanchiment.title = 'Accès illégal non autorisé';
-        document.getElementById('btn-save-illegal').disabled = true;
-        document.getElementById('illegal-access-notice').textContent =
-          'Vous ne disposez pas de l’accès illégal : modification impossible.';
-      } else {
-        document.getElementById('illegal-access-notice').textContent =
-          'Vous disposez de l’accès illégal : vous pouvez accorder ou retirer cet accès.';
-      }
+      appliquerVisibiliteIllegale();
 
       await chargerDonneesGlobales();
       rendreMonCompte();
@@ -572,13 +600,17 @@
     // 1. MON COMPTE
     // =========================================================
     function rendreMonCompte() {
+      const roleEtAcces = hasIllegal
+        ? `${currentStaff.role_staff || 'Staff'} • Accès illégal`
+        : `${currentStaff.role_staff || 'Staff'}`;
+
       document.getElementById('my-profile-box').innerHTML = `
         <div class="profile-item"><small>Numéro de compte</small><strong>${currentStaff.numero_compte}</strong></div>
         <div class="profile-item"><small>Identité</small><strong>${currentStaff.prenom} ${currentStaff.nom}</strong></div>
         <div class="profile-item"><small>Date de naissance</small><strong>${formatDate(currentStaff.date_naissance)}</strong></div>
         <div class="profile-item"><small>Téléphone</small><strong>${currentStaff.telephone || '-'}</strong></div>
         <div class="profile-item"><small>E-mail</small><strong>${currentStaff.email || '-'}</strong></div>
-        <div class="profile-item"><small>Rôle / Accès illégal</small><strong>${currentStaff.role_staff || 'Staff'} • ${currentStaff.acces_illegal}</strong></div>
+        <div class="profile-item"><small>Rôle</small><strong>${roleEtAcces}</strong></div>
       `;
 
       const selectOffre = document.getElementById('my-loan-offre');
@@ -987,7 +1019,10 @@
       ]);
 
       const finances = finRes.data || [];
-      const factures = facRes.data || [];
+      const facturesBrutes = facRes.data || [];
+      const factures = hasIllegal
+        ? facturesBrutes
+        : facturesBrutes.filter(f => !estFactureIllegale(f));
 
       const finPrincipale = finances[0] || { revenu: 0, depense: 0, solde_compte: 0, argent_sale: 0 };
       document.getElementById('admin-kpi-finance').textContent = formatEuro(finPrincipale.solde_compte ?? 0);
@@ -999,10 +1034,10 @@
             <strong>Solde :</strong> ${formatEuro(f.solde_compte ?? 0)}<br>
             <small style="color:var(--text-muted);">Revenus : ${formatEuro(f.revenu ?? 0)} • Dépenses : ${formatEuro(f.depense ?? 0)}</small>
           </td>
-          <td><strong>${formatEuro(f.argent_sale ?? 0)}</strong></td>
+          ${hasIllegal ? `<td><strong>${formatEuro(f.argent_sale ?? 0)}</strong></td>` : ''}
           <td>${formatDate(f.updated_at)}</td>
         </tr>
-      `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune donnée financière.</td></tr>';
+      `).join('') : `<tr><td colspan="${hasIllegal ? 3 : 2}" style="color:var(--text-muted);">Aucune donnée financière.</td></tr>`;
 
       document.getElementById('tbody-factures').innerHTML = factures.length ? factures.map(f => {
         const ref = f.numero_facture || 'Facture';
@@ -1017,7 +1052,7 @@
           : null;
 
         let montantHtml = '-';
-        if (dep !== null && rev !== null) {
+        if (dep !== null && rev !== null && hasIllegal) {
           montantHtml = `<span style="color:var(--danger);">- ${formatEuro(Math.abs(dep))}</span><br><span style="color:var(--success);">${formatEuro(Math.abs(rev))}</span>`;
         } else if (dep !== null) {
           montantHtml = `<span style="color:var(--danger);">- ${formatEuro(Math.abs(dep))}</span>`;
@@ -1050,9 +1085,11 @@
         ? clients.map(c => `<option value="${c.id}">${c.numero_compte} — ${c.nom} ${c.prenom}</option>`).join('')
         : '<option value="">Aucun client disponible</option>';
 
-      document.getElementById('illegal-user-select').innerHTML = utilisateursCache.map(u =>
-        `<option value="${u.id}">${u.numero_compte} — ${u.nom} ${u.prenom} (${u.type_compte} • ${u.acces_illegal})</option>`
-      ).join('');
+      if (hasIllegal) {
+        document.getElementById('illegal-user-select').innerHTML = utilisateursCache.map(u =>
+          `<option value="${u.id}">${u.numero_compte} — ${u.nom} ${u.prenom} (${u.type_compte} • ${u.acces_illegal})</option>`
+        ).join('');
+      }
 
       const staffMembers = utilisateursCache.filter(u => u.type_compte === 'Staff');
       document.getElementById('tbody-staff-list').innerHTML = staffMembers.map(s => {
@@ -1069,7 +1106,7 @@
               </select>
             </td>
             <td>${pillStatut(s.statut)}</td>
-            <td>${s.acces_illegal}</td>
+            ${hasIllegal ? `<td>${s.acces_illegal}</td>` : ''}
             <td class="inline-actions">
               <button type="button" class="btn-sm btn-secondary" onclick="modifierInfosStaff('${s.id}')">Modifier infos</button>
               <button type="button" class="btn-sm btn-success" onclick="payerSalaireStaff('${s.id}')">Payer salaire</button>
@@ -1118,8 +1155,8 @@
 
     document.getElementById('form-illegal-access').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (currentStaff.acces_illegal !== 'Autorisé') {
-        afficherAlerte('Action refusée : vous n’avez pas l’accès illégal.', 'error');
+      if (!hasIllegal) {
+        afficherAlerte('Action refusée.', 'error');
         return;
       }
 
@@ -1136,11 +1173,17 @@
 
       if (targetId === currentStaff.id) {
         currentStaff.acces_illegal = newAccess;
+        hasIllegal = newAccess === 'Autorisé';
+        appliquerVisibiliteIllegale();
       }
 
       afficherAlerte('Accès illégal mis à jour.', 'success');
       await chargerDonneesGlobales();
+      rendreMonCompte();
       await rendreAdministrations();
+      if (hasIllegal) {
+        await rendreBlanchiment();
+      }
     });
 
     document.getElementById('form-recruit-staff').addEventListener('submit', async (e) => {
@@ -1230,6 +1273,7 @@
     // 4. BLANCHIMENT (accès illégal requis)
     // =========================================================
     async function rendreBlanchiment() {
+      if (!hasIllegal) return;
       const { data, error } = await verifierDbPret().from('blanchiment').select('*');
       if (error) {
         afficherAlerte('Erreur chargement blanchiment : ' + error.message, 'error');
@@ -1270,6 +1314,7 @@
     }
 
     window.majBlanchiment = async function(id, statut) {
+      if (!hasIllegal) return;
       const { error } = await verifierDbPret().from('blanchiment').update({ statut }).eq('id', id);
       if (error) {
         afficherAlerte('Erreur blanchiment : ' + error.message, 'error');
@@ -1280,6 +1325,7 @@
     };
 
     window.validerVirementBlanchiment = async function(id, numeroClient, montantSale, refDossier) {
+      if (!hasIllegal) return;
       const commissionStr = prompt(
         `Montant de la commission (€) sur ${formatEuro(montantSale)} (Dépense = Argent sale - commission) :`,
         '0'
