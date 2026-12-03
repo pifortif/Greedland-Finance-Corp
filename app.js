@@ -287,7 +287,7 @@ function renderClientDossier() {
 
   document.getElementById('dossier-identity').innerHTML = `
     <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem;">
-      <div><strong>Numéro Client :</strong> <span style="color:var(--gold);">${client.identifiant}</span></div>
+      <div><strong>Matricule :</strong> <span style="color:var(--gold);">${client.identifiant}</span></div>
       <div><strong>Nom & Prénom :</strong> ${client.nom_rp}</div>
       <div><strong>Date de naissance :</strong> ${client.date_naissance_rp || 'Non renseignée'}</div>
       <div><strong>Numéro de téléphone RP :</strong> ${client.telephone_rp || '-'}</div>
@@ -299,6 +299,10 @@ function renderClientDossier() {
   const pending = clientLoans.filter(l => l.statut === 'En attente');
   const active = clientLoans.filter(l => l.statut === 'En cours');
 
+  // Vérifie si le dossier appartient à un membre de l'entreprise (Employé ou Direction)
+  const isEmployeeDossier = ['Employe_Standard', 'Associe_Illegal', 'Patron'].includes(client.role);
+  const canApproveThisDossier = currentProfile.role === 'Patron' || (!isEmployeeDossier && client.id !== currentUser.id);
+
   document.getElementById('dossier-pending-loans').innerHTML = pending.length
     ? pending.map(l => `
       <tr>
@@ -307,11 +311,13 @@ function renderClientDossier() {
         <td>${fmt(l.montant_total_a_rembourser)}</td>
         <td>${l.duree_jours_reels}j (${l.duree_jours_reels} mois RP)</td>
         <td>
-          <button class="btn-sm btn-success" onclick="updateLoanStatus('${l.id}', 'En cours')">Accepter</button>
-          <button class="btn-sm btn-danger" onclick="updateLoanStatus('${l.id}', 'Refusé')">Refuser</button>
+          ${canApproveThisDossier
+            ? `<button class="btn-sm btn-success" onclick="updateLoanStatus('${l.id}', 'En cours')">Accepter</button>
+               <button class="btn-sm btn-danger" onclick="updateLoanStatus('${l.id}', 'Refusé')">Refuser</button>`
+            : `<span class="badge badge-wait">Validation Direction requise</span>`}
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="5" style="color:var(--muted);">Aucune demande en attente pour ce client.</td></tr>';
+    : '<tr><td colspan="5" style="color:var(--muted);">Aucune demande en attente pour ce dossier.</td></tr>';
 
   document.getElementById('dossier-active-loans').innerHTML = active.length
     ? active.map(l => {
@@ -326,7 +332,8 @@ function renderClientDossier() {
           <td><strong>${joursRestants}j</strong> (${joursRestants} mois RP)</td>
         </tr>`;
       }).join('')
-    : '<tr><td colspan="5" style="color:var(--muted);">Aucun prêt en cours pour ce client.</td></tr>';
+    : '<tr><td colspan="5" style="color:var(--muted);">Aucun prêt en cours pour ce dossier.</td></tr>';
+
   const earlySelect = document.getElementById('early-loan-select');
   earlySelect.innerHTML = active.length
     ? active.map(l => {
@@ -338,6 +345,7 @@ function renderClientDossier() {
 
   document.getElementById('form-early-repay').onsubmit = async (e) => {
     e.preventDefault();
+    if (!canApproveThisDossier) return alert("Seule la Direction peut valider une opération sur le prêt d'un employé.");
     const loan = active.find(x => x.id === earlySelect.value);
     const versement = Number(document.getElementById('early-amount').value);
     if (!loan || versement <= 0) return;
