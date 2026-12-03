@@ -62,11 +62,17 @@
         <form id="form-register" class="hidden">
           <label>Nom & Prénom RP complet</label>
           <input type="text" id="reg-nom" placeholder="ex: John Doe" required>
+          <label>Date de naissance RP</label>
+          <input type="date" id="reg-dob" required>
+          <label>Numéro de téléphone (en jeu)</label>
+          <input type="text" id="reg-tel" placeholder="ex: 06 12 34 56 78" required>
+          <label>Adresse mail RP (boîte mail du jeu)</label>
+          <input type="text" id="reg-mail" placeholder="ex: john.doe@unreallife.fr" required>
           <label>Mot de passe souhaité (min. 6 caractères)</label>
           <input type="password" id="reg-pass" minlength="6" required>
           <button type="submit" style="width: 100%;">Demander l'ouverture d'un compte</button>
           <p style="font-size: 0.8rem; color: var(--muted); margin-top: 0.8rem;">
-            * Un conseiller Greedland validera votre dossier et vous communiquera votre identifiant de connexion (prenom.nom).
+            * Un conseiller Greedland validera votre dossier et vous enverra votre matricule (C-xxxx) en jeu.
           </p>
         </form>
       </div>
