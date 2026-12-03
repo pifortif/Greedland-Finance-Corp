@@ -4,11 +4,41 @@
 const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZWtoZnNkeHR2bXF5ZnZ6ZmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDczNjQsImV4cCI6MjExMTcyMzM2NH0.oGWYfeFzleSSK_YRV4n1-47I-s1ERh133WeGJBWXies';
 
+function creerClientSupabase() {
+  if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+    console.error('SDK Supabase non chargé.');
+    return null;
+  }
+
+  const urlValide = SUPABASE_URL && SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('VOTRE_URL_SUPABASE');
+  const cleValide = SUPABASE_ANON_KEY && SUPABASE_ANON_KEY.length > 20 && !SUPABASE_ANON_KEY.includes('VOTRE_CLE_ANON_SUPABASE');
+
+  if (!urlValide || !cleValide) {
+    console.error('Configuration Supabase manquante ou invalide dans api.js.');
+    return null;
+  }
+
+  try {
+    return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  } catch (err) {
+    console.error('Erreur initialisation Supabase :', err);
+    return null;
+  }
+}
+
+const db = creerClientSupabase();
+
+function verifierDbPret() {
+  if (!db) {
+    throw new Error('Supabase non configuré : vérifiez SUPABASE_URL et SUPABASE_ANON_KEY dans api.js.');
+  }
+  return db;
+}
+
 // =========================================================
 // FONCTIONS UTILITAIRES GLOBALES
 // =========================================================
 
-// Formater un nombre en Euros (€)
 function formatEuro(val) {
   return new Intl.NumberFormat('fr-FR', {
     style: 'currency',
@@ -16,7 +46,6 @@ function formatEuro(val) {
   }).format(val || 0);
 }
 
-// Formater une date ISO en format français lisible
 function formatDate(dateString) {
   if (!dateString) return '-';
   return new Date(dateString).toLocaleDateString('fr-FR', {
@@ -26,18 +55,18 @@ function formatDate(dateString) {
   });
 }
 
-// Générer un numéro de compte au format C-xxxx (Client) ou S-xxxx (Staff)
 function genererNumeroCompteAleatoire(typeCompte = 'Client') {
   const prefixe = typeCompte === 'Staff' ? 'S-' : 'C-';
   const chiffres = Math.floor(1000 + Math.random() * 9000);
   return `${prefixe}${chiffres}`;
 }
 
-// Générer un numéro de compte unique vérifié dans public.utilisateurs
 async function genererNumeroCompteUnique(typeCompte = 'Client', maxTentatives = 20) {
+  const client = verifierDbPret();
+
   for (let i = 0; i < maxTentatives; i++) {
     const candidat = genererNumeroCompteAleatoire(typeCompte);
-    const { data, error } = await db
+    const { data, error } = await client
       .from('utilisateurs')
       .select('numero_compte')
       .eq('numero_compte', candidat)
@@ -50,8 +79,9 @@ async function genererNumeroCompteUnique(typeCompte = 'Client', maxTentatives = 
   throw new Error('Impossible de générer un numéro de compte unique.');
 }
 
-// Récupérer le profil complet de l'utilisateur connecté (Auth + Table utilisateurs)
 async function getUtilisateurConnecte() {
+  if (!db) return null;
+
   const { data: { session }, error: sessionError } = await db.auth.getSession();
   if (sessionError || !session) return null;
 
@@ -69,8 +99,9 @@ async function getUtilisateurConnecte() {
   return profil;
 }
 
-// Déconnexion globale
 async function deconnexion() {
-  await db.auth.signOut();
+  if (db) {
+    await db.auth.signOut();
+  }
   window.location.href = 'index.html';
 }
