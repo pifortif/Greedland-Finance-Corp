@@ -256,7 +256,7 @@
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <small>Trésorerie / Finances</small>
+          <small>Solde du compte</small>
           <strong id="admin-kpi-finance">0,00 €</strong>
         </div>
         <div class="kpi-card">
@@ -272,9 +272,9 @@
             <table>
               <thead>
                 <tr>
-                  <th>Libellé / Type</th>
-                  <th>Montant</th>
-                  <th>Date</th>
+                  <th>Comptes</th>
+                  <th>Argent sale</th>
+                  <th>Mis à jour</th>
                 </tr>
               </thead>
               <tbody id="tbody-finance"></tbody>
@@ -800,7 +800,6 @@
         return;
       }
 
-      // Génération de la facture d'accord de prêt (type P-xxxx)
       if (nouveauStatut === 'En cours' && p) {
         const numFacturePret = genererNumeroFactureAleatoire('P');
         const montantAccorde = parseFloat(p.montant_souhaite) || 0;
@@ -817,6 +816,18 @@
 
         if (facError) {
           afficherAlerte('Prêt accepté, mais erreur facture : ' + facError.message, 'error');
+          return;
+        }
+
+        const { error: finErr } = await client.rpc('appliquer_mouvement_finance', {
+          p_delta_revenu: 0,
+          p_delta_depense: Math.abs(montantAccorde),
+          p_delta_solde: -Math.abs(montantAccorde),
+          p_delta_argent_sale: 0
+        });
+
+        if (finErr) {
+          afficherAlerte('Prêt et facture créés, mais erreur finance : ' + finErr.message, 'error');
           return;
         }
 
@@ -960,22 +971,25 @@
       const client = verifierDbPret();
 
       const [finRes, facRes] = await Promise.all([
-        client.from('finance').select('*'),
+        client.from('finance').select('*').order('updated_at', { ascending: false }),
         client.from('facture').select('*').order('date', { ascending: false })
       ]);
 
       const finances = finRes.data || [];
       const factures = facRes.data || [];
 
-      const totalFinances = finances.reduce((acc, row) => acc + (parseFloat(row.montant ?? row.solde ?? 0) || 0), 0);
-      document.getElementById('admin-kpi-finance').textContent = formatEuro(totalFinances);
+      const finPrincipale = finances[0] || { revenu: 0, depense: 0, solde_compte: 0, argent_sale: 0 };
+      document.getElementById('admin-kpi-finance').textContent = formatEuro(finPrincipale.solde_compte ?? 0);
       document.getElementById('admin-kpi-factures').textContent = factures.length;
 
       document.getElementById('tbody-finance').innerHTML = finances.length ? finances.map(f => `
         <tr>
-          <td>${f.libelle || f.type || f.description || 'Mouvement'}</td>
-          <td><strong>${formatEuro(f.montant ?? f.solde)}</strong></td>
-          <td>${formatDate(f.created_at || f.date_operation || f.date)}</td>
+          <td>
+            <strong>Solde :</strong> ${formatEuro(f.solde_compte ?? 0)}<br>
+            <small style="color:var(--text-muted);">Revenus : ${formatEuro(f.revenu ?? 0)} • Dépenses : ${formatEuro(f.depense ?? 0)}</small>
+          </td>
+          <td><strong>${formatEuro(f.argent_sale ?? 0)}</strong></td>
+          <td>${formatDate(f.updated_at)}</td>
         </tr>
       `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune donnée financière.</td></tr>';
 
