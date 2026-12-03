@@ -4,9 +4,6 @@
 const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZiZWtoZnNkeHR2bXF5ZnZ6ZmRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNDczNjQsImV4cCI6MjExMTcyMzM2NH0.oGWYfeFzleSSK_YRV4n1-47I-s1ERh133WeGJBWXies';
 
-// Initialisation du client global
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
 // =========================================================
 // FONCTIONS UTILITAIRES GLOBALES
 // =========================================================
@@ -27,6 +24,30 @@ function formatDate(dateString) {
     month: '2-digit',
     year: 'numeric'
   });
+}
+
+// Générer un numéro de compte au format C-xxxx (Client) ou S-xxxx (Staff)
+function genererNumeroCompteAleatoire(typeCompte = 'Client') {
+  const prefixe = typeCompte === 'Staff' ? 'S-' : 'C-';
+  const chiffres = Math.floor(1000 + Math.random() * 9000);
+  return `${prefixe}${chiffres}`;
+}
+
+// Générer un numéro de compte unique vérifié dans public.utilisateurs
+async function genererNumeroCompteUnique(typeCompte = 'Client', maxTentatives = 20) {
+  for (let i = 0; i < maxTentatives; i++) {
+    const candidat = genererNumeroCompteAleatoire(typeCompte);
+    const { data, error } = await db
+      .from('utilisateurs')
+      .select('numero_compte')
+      .eq('numero_compte', candidat)
+      .maybeSingle();
+
+    if (!error && !data) {
+      return candidat;
+    }
+  }
+  throw new Error('Impossible de générer un numéro de compte unique.');
 }
 
 // Récupérer le profil complet de l'utilisateur connecté (Auth + Table utilisateurs)
