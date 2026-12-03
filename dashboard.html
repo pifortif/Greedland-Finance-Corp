@@ -226,12 +226,53 @@
           </div>
         </div>
 
-        <div class="card">
+       <div class="card">
           <h2>Gestion des Employés & Direction</h2>
+
+          <!-- Panneau caché qui s'ouvre quand on clique sur "Éditer" -->
+          <div id="edit-employee-panel" class="hidden" style="background: var(--bg); padding: 1.2rem; border-radius: 8px; border: 1px solid var(--gold); margin-bottom: 1.5rem;">
+            <h3 id="edit-emp-title" style="color: var(--gold);">Modifier la fiche employé</h3>
+            <form id="form-edit-employee" class="grid-2">
+              <input type="hidden" id="edit-emp-id">
+              <div>
+                <label>Nom & Prénom RP</label>
+                <input type="text" id="edit-emp-nom" required>
+              </div>
+              <div>
+                <label>Date de naissance RP</label>
+                <input type="date" id="edit-emp-dob" required>
+              </div>
+              <div>
+                <label>Numéro de téléphone RP</label>
+                <input type="text" id="edit-emp-tel" required>
+              </div>
+              <div>
+                <label>Adresse mail RP</label>
+                <input type="text" id="edit-emp-mail" required>
+              </div>
+              <div>
+                <label>Accréditation / Rôle</label>
+                <select id="edit-emp-role">
+                  <option value="Employe_Standard">Employé Standard (E-xxxx)</option>
+                  <option value="Associe_Illegal">Associé Illégal (E-xxxx)</option>
+                  <option value="Patron">Co-Directeur / Patron (D-xxxx)</option>
+                </select>
+              </div>
+              <div>
+                <label>Nouveau mot de passe (laisser vide pour ne pas changer)</label>
+                <input type="password" id="edit-emp-pass" minlength="6" placeholder="Optionnel">
+              </div>
+              <div style="display:flex; gap:0.5rem; align-items:flex-end;">
+                <button type="submit" class="btn-success">Enregistrer les modifications</button>
+                <button type="button" class="btn-outline" onclick="closeEditEmployee()">Annuler</button>
+              </div>
+            </form>
+          </div>
+
           <div style="overflow-x: auto;">
             <table>
               <thead>
-                <tr><th>Matricule</th><th>Nom & Prénom RP</th><th>Naissance</th><th>Numéro de téléphone RP</th><th>Adresse mail RP</th><th>Rôle</th><th>Action</th></tr>
+                <tr><th>Matricule</th><th>Nom & Prénom RP</th><th>Naissance</th><th>Numéro de téléphone RP</th><th>Adresse mail RP</th><th>Rôle</th><th>Actions</th></tr>
               </thead>
               <tbody id="admin-staff-directory"></tbody>
             </table>
