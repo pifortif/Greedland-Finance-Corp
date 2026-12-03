@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greedland Finance Corp. | Simulateur de Prêt</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="api.js"></script>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="logo">GREEDLAND <span>FINANCE CORP.</span></a>
+    <a href="auth.html" class="btn-primary">Ouverture de compte / Connexion</a>
+  </header>
+
+  <main>
+    <div class="hero-title">
+      <h1>Simulateur de Financement</h1>
+      <p>Estimez instantanément le coût de votre prêt et vos mensualités.</p>
+    </div>
+
+    <div class="card simulator-grid">
+      <!-- Colonne gauche : Paramètres -->
+      <div>
+        <div class="control-group">
+          <label for="select-offre">Type de prêt</label>
+          <select id="select-offre">
+            <option value="">Chargement des offres...</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>
+            Montant souhaité
+            <span class="val" id="display-montant">0 €</span>
+          </label>
+          <input type="range" id="range-montant" min="1000" max="100000" step="500" value="10000">
+          <div class="bounds">
+            <span id="min-montant">0 €</span>
+            <span id="max-montant">0 €</span>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>
+            Durée du remboursement
+            <span class="val" id="display-duree">0 Jour</span>
+          </label>
+          <input type="range" id="range-duree" min="1" max="365" step="1" value="30">
+          <div class="bounds">
+            <span id="min-duree">0 mois</span>
+            <span id="max-duree">0 mois</span>
+          </div>
+        </div>
+
+        <div class="rates-badges">
+          <div class="badge">
+            <small>Taux d'intérêt</small>
+            <strong id="display-taux-interet">0.00 %</strong>
+          </div>
+          <div class="badge">
+            <small>Taux d'assurance</small>
+            <strong id="display-taux-assurance">0.00 %</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colonne droite : Résultats -->
+      <div class="results-panel">
+        <div>
+          <div class="result-highlight">
+            <small>Montant total dû</small>
+            <div class="big-number" id="res-total">0,00 €</div>
+          </div>
+
+          <div class="result-row">
+            <span>Mensualité</span>
+            <strong id="res-mensualite">0,00 € / jour</strong>
+          </div>
+
+          <div class="result-row">
+            <span>Coût total des intérêts</span>
+            <strong id="res-interets">0,00 €</strong>
+          </div>
+
+          <div class="result-row">
+            <span>Coût total de l'assurance</span>
+            <strong id="res-assurance">0,00 €</strong>
+          </div>
+        </div>
+
+        <a href="auth.html" class="btn-primary" style="width: 100%; text-align: center; margin-top: 1.5rem;">
+          Faire une demande de financement
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let offresAccueilCache = [];
+    let chargementOffresEnCours = null;
+    let offresDejaChargees = false;
+
+    const selectOffre = document.getElementById('select-offre');
+    const rangeMontant = document.getElementById('range-montant');
+    const rangeDuree = document.getElementById('range-duree');
+
+    const displayMontant = document.getElementById('display-montant');
+    const displayDuree = document.getElementById('display-duree');
+    const minMontantEl = document.getElementById('min-montant');
+    const maxMontantEl = document.getElementById('max-montant');
+    const minDureeEl = document.getElementById('min-duree');
+    const maxDureeEl = document.getElementById('max-duree');
+    const displayTauxInteret = document.getElementById('display-taux-interet');
+    const displayTauxAssurance = document.getElementById('display-taux-assurance');
+
+    const resTotal = document.getElementById('res-total');
+    const resMensualite = document.getElementById('res-mensualite');
+    const resInterets = document.getElementById('res-interets');
+    const resAssurance = document.getElementById('res-assurance');
+
+    function formaterEuroLocal(val) {
+      const n = Number(val) || 0;
+      if (typeof formatEuro === 'function') {
+        return formatEuro(n);
+      }
+      return n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function formaterEntierLocal(val) {
+      const n = Math.round(Number(val) || 0);
+      return n.toLocaleString('fr-FR') + ' €';
+    }
+
+    function getOffreActive() {
+      if (!selectOffre || !offresAccueilCache.length) return null;
+      return (
+        offresAccueilCache.find(
+          (o) => String(o.id ?? o.nom_pret ?? o.nom_offre) === String(selectOffre.value)
+        ) || offresAccueilCache[0]
+      );
+    }
+
+    function appliquerBornesOffre(offre) {
+      if (!offre) return;
+
+      const minM = Math.max(100, Number(offre.montant_min) || 1000);
+      const maxM = Math.max(minM, Number(offre.montant_max) || 100000);
+      const minD = Math.max(1, parseInt(offre.duree_min_jours ?? 1, 10) || 1);
+      const maxD = Math.max(minD, parseInt(offre.duree_max_jours ?? offre.duree_max ?? 30, 10) || 30);
+
+      rangeMontant.min = String(minM);
+      rangeMontant.max = String(maxM);
+      let valM = Number(rangeMontant.value) || minM;
+      if (valM < minM) valM = minM;
+      if (valM > maxM) valM = maxM;
+      rangeMontant.value = String(valM);
+
+      rangeDuree.min = String(minD);
+      rangeDuree.max = String(maxD);
+      let valD = parseInt(rangeDuree.value, 10) || minD;
+      if (valD < minD) valD = minD;
+      if (valD > maxD) valD = maxD;
+      rangeDuree.value = String(valD);
+
+      if (minMontantEl) minMontantEl.textContent = formaterEntierLocal(minM);
+      if (maxMontantEl) maxMontantEl.textContent = formaterEntierLocal(maxM);
+      if (minDureeEl) minDureeEl.textContent = `${minD} mois`;
+      if (maxDureeEl) maxDureeEl.textContent = `${maxD} mois`;
+
+      const tauxInt = Number(offre.taux_interet) || 0;
+      const tauxAss = Number(offre.taux_assurance) || 0;
+      if (displayTauxInteret) displayTauxInteret.textContent = `${tauxInt.toFixed(2)} %`;
+      if (displayTauxAssurance) displayTauxAssurance.textContent = `${tauxAssurance.toFixed(2)} %`;
+    }
+
+    function mettreAJourSimulation() {
+      const offre = getOffreActive() || {
+        taux_interet: 5,
+        taux_assurance: 1
+      };
+
+      const montant = Math.max(0, Number(rangeMontant.value) || 0);
+      const duree = Math.max(1, parseInt(rangeDuree.value, 10) || 1);
+      const tauxInt = Number(offre.taux_interet) || 0;
+      const tauxAss = Number(offre.taux_assurance) || 0;
+
+      const coutInterets = montant * (tauxInt / 100);
+      const coutAssurance = montant * (tauxAss / 100);
+      const totalDu = montant + coutInterets + coutAssurance;
+      const mensualite = totalDu / duree;
+
+      if (displayMontant) displayMontant.textContent = formaterEntierLocal(montant);
+      if (displayDuree) displayDuree.textContent = duree > 1 ? `${duree} Jours` : `${duree} Jour`;
+
+      if (resTotal) resTotal.textContent = formaterEuroLocal(totalDu);
+      if (resMensualite) resMensualite.textContent = `${formaterEuroLocal(mensualite)} / jour`;
+      if (resInterets) resInterets.textContent = formaterEuroLocal(coutInterets);
+      if (resAssurance) resAssurance.textContent = formaterEuroLocal(coutAssurance);
+    }
+
+    function remplirSelectOffresAccueil(offres) {
+      if (!selectOffre) return;
+
+      const valeurActuelle = selectOffre.value;
+      const nouvellesOptions = offres.length
+        ? offres
+            .map((o) => {
+              const nom = o.nom_pret || o.nom_offre || 'Offre';
+              const val = o.id ?? nom;
+              return `<option value="${val}">${nom} (${o.taux_interet ?? 0}% / ${o.taux_assurance ?? 0}%)</option>`;
+            })
+            .join('')
+        : '<option value="standard">Prêt standard (5% / 1%)</option>';
+
+      if (selectOffre.innerHTML !== nouvellesOptions) {
+        selectOffre.innerHTML = nouvellesOptions;
+      }
+
+      if (valeurActuelle && [...selectOffre.options].some((opt) => opt.value === valeurActuelle)) {
+        selectOffre.value = valeurActuelle;
+      }
+
+      appliquerBornesOffre(getOffreActive());
+      mettreAJourSimulation();
+    }
+
+    async function chargerOffresAccueil(forcerRechargement = false) {
+      if (offresDejaChargees && !forcerRechargement) {
+        return offresAccueilCache;
+      }
+
+      if (chargementOffresEnCours) {
+        return chargementOffresEnCours;
+      }
+
+      chargementOffresEnCours = (async () => {
+        try {
+          const client = typeof verifierDbPret === 'function' ? verifierDbPret() : null;
+          if (!client) {
+            offresDejaChargees = true;
+            remplirSelectOffresAccueil([]);
+            return offresAccueilCache;
+          }
+
+          const { data, error } = await client
+            .from('offres')
+            .select('*')
+            .order('montant_min', { ascending: true });
+
+          if (error) {
+            console.error('Erreur chargement offres simulateur :', error.message);
+            offresDejaChargees = true;
+            remplirSelectOffresAccueil([]);
+            return offresAccueilCache;
+          }
+
+          offresAccueilCache = Array.isArray(data) ? data : [];
+          offresDejaChargees = true;
+          remplirSelectOffresAccueil(offresAccueilCache);
+          return offresAccueilCache;
+        } finally {
+          chargementOffresEnCours = null;
+        }
+      })();
+
+      return chargementOffresEnCours;
+    }
+
+    selectOffre.addEventListener('change', () => {
+      appliquerBornesOffre(getOffreActive());
+      mettreAJourSimulation();
+    });
+
+    rangeMontant.addEventListener('input', mettreAJourSimulation);
+    rangeMontant.addEventListener('change', mettreAJourSimulation);
+
+    rangeDuree.addEventListener('input', mettreAJourSimulation);
+    rangeDuree.addEventListener('change', mettreAJourSimulation);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      chargerOffresAccueil();
+    });
+  </script>
+</body>
+</html>
