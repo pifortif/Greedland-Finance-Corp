@@ -3,7 +3,7 @@
   --bg-card: #131a2a;
   --bg-input: #1c253b;
   --accent: #eab308;
-  --accent-hover: #ca8a04;
+  --accent-hover: #facc15;
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
   --border: #2a3650;
@@ -37,11 +37,13 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .logo {
   font-size: 1.4rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.5px;
   color: var(--accent);
   text-decoration: none;
@@ -49,46 +51,62 @@ header {
 
 .logo span {
   color: var(--text-main);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 /* =========================================
-   BOUTONS
+   BOUTONS GLOBAUX
    ========================================= */
 .btn-primary {
   background-color: var(--accent);
   color: #0b0f19;
-  padding: 0.7rem 1.4rem;
-  border-radius: 6px;
+  padding: 0.9rem 1.6rem;
+  border-radius: 8px;
   text-decoration: none;
-  font-weight: 700;
-  font-size: 0.95rem;
-  border: none;
+  font-weight: 800;
+  font-size: 1.02rem;
+  border: 2px solid var(--accent);
   cursor: pointer;
-  display: inline-block;
-  text-align: center;
-  transition: background 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.22);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(250, 204, 21, 0.32);
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .btn-secondary {
   background-color: var(--bg-input);
   color: var(--text-main);
-  padding: 0.7rem 1.4rem;
-  border-radius: 6px;
+  padding: 0.85rem 1.5rem;
+  border-radius: 8px;
   text-decoration: none;
-  font-weight: 600;
-  font-size: 0.95rem;
+  font-weight: 700;
+  font-size: 1rem;
   border: 1px solid var(--border);
   cursor: pointer;
-  transition: border-color 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   border-color: var(--accent);
+  background-color: #24304d;
 }
 
 /* =========================================
@@ -98,14 +116,14 @@ main {
   flex: 1;
   max-width: 1100px;
   width: 92%;
-  margin: 3rem auto;
+  margin: 2.5rem auto;
 }
 
 .card {
   background-color: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 2rem;
+  border-radius: 14px;
+  padding: 2.2rem;
 }
 
 .hero-title {
@@ -133,10 +151,10 @@ main {
 .control-group label {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.55rem;
   font-weight: 600;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.96rem;
 }
 
 .control-group label span.val {
@@ -153,13 +171,14 @@ input[type="tel"],
 input[type="number"],
 select {
   width: 100%;
-  padding: 0.85rem;
+  padding: 0.9rem 1rem;
   background-color: var(--bg-input);
   color: var(--text-main);
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 1rem;
   outline: none;
+  transition: border-color 0.2s ease;
 }
 
 input:focus, select:focus {
@@ -271,6 +290,131 @@ input[type="range"] {
 }
 
 /* =========================================
+   AUTHENTIFICATION (auth.html) - BOUTONS AMÉLIORÉS
+   ========================================= */
+.auth-wrapper {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  background-color: var(--bg-main);
+  padding: 0.55rem;
+  border-radius: 10px;
+  margin-bottom: 1.8rem;
+  border: 1px solid var(--border);
+}
+
+.tab-btn {
+  min-height: 52px;
+  padding: 0.85rem 1rem;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  font-size: 1.02rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-btn:hover:not(.active) {
+  border-color: var(--accent);
+  background-color: #24304d;
+}
+
+.tab-btn.active {
+  background-color: var(--accent);
+  color: #0b0f19;
+  border-color: var(--accent);
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.28);
+}
+
+.btn-forgot-big {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.8rem 1.1rem;
+  border-radius: 8px;
+  border: 1px dashed var(--accent);
+  background-color: rgba(234, 179, 8, 0.08);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 1.1rem;
+  transition: all 0.2s ease;
+}
+
+.btn-forgot-big:hover {
+  background-color: rgba(234, 179, 8, 0.18);
+  border-style: solid;
+  color: var(--accent-hover);
+}
+
+.btn-submit-xl {
+  width: 100%;
+  min-height: 54px;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 540px) {
+  .form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-tabs {
+    grid-template-columns: 1fr;
+  }
+}
+
+.alert-box {
+  padding: 1rem 1.1rem;
+  border-radius: 8px;
+  margin-bottom: 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  display: none;
+}
+
+.alert-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid var(--danger);
+  color: #fca5a5;
+}
+
+.alert-success {
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid var(--success);
+  color: #6ee7b7;
+}
+
+.account-badge-info {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1.3rem;
+  font-size: 0.98rem;
+  color: var(--text-muted);
+}
+
+.account-badge-info strong {
+  color: var(--accent);
+  font-size: 1.08rem;
+}
+
+/* =========================================
    TABLEAUX & STATUTS (FUTURES PAGES)
    ========================================= */
 table {
@@ -302,38 +446,3 @@ th {
 .status-pending { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
 .status-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
 .status-ko { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
-.link-action {
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
-  padding: 0;
-}
-
-.link-action:hover {
-  color: var(--accent-hover);
-}
-
-.form-footer-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.2rem;
-}
-
-.account-badge-info {
-  background-color: var(--bg-input);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.8rem 1rem;
-  margin-bottom: 1.2rem;
-  font-size: 0.9rem;
-  color: var(--text-muted);
-}
-
-.account-badge-info strong {
-  color: var(--accent);
-}
