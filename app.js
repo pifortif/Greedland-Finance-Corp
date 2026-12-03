@@ -2,8 +2,6 @@ const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_irZHc7LBr9wd57YTKjesTA_c58Jy0Pt';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
 const fmt = (n) => Number(n).toLocaleString('fr-FR') + ' €';
 
