@@ -289,8 +289,9 @@
               <thead>
                 <tr>
                   <th>N° / Motifs</th>
-                  <th>Montants</th>
-                  <th>Intervenants</th>
+                  <th>Montant</th>
+                  <th>Intervenant</th>
+                  <th>Bénéficiaire</th>
                 </tr>
               </thead>
               <tbody id="tbody-factures"></tbody>
@@ -474,6 +475,16 @@
       const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
       const duree = getDureePret(p);
       return restant / duree;
+    }
+
+    function formaterActeur(numeroCompte) {
+      if (!numeroCompte) return '-';
+      const u = utilisateursCache.find(item => item.numero_compte === numeroCompte);
+      if (u) {
+        const nomComplet = [u.nom, u.prenom].filter(Boolean).join(' ').trim();
+        return nomComplet ? `${numeroCompte} - ${nomComplet}` : numeroCompte;
+      }
+      return numeroCompte;
     }
 
     document.querySelectorAll('.nav-tab-btn').forEach(btn => {
@@ -997,26 +1008,42 @@
         const ref = f.numero_facture || 'Facture';
         const dateStr = formatDate(f.date);
         const motifs = [f.motif_revenu, f.motif_depense].filter(Boolean).join(' / ') || '-';
-        const montantsDetail = [
-          f.montant_revenu !== null && f.montant_revenu !== undefined ? `Rev: ${formatEuro(f.montant_revenu)}` : null,
-          f.montant_depense !== null && f.montant_depense !== undefined ? `Dép: ${formatEuro(f.montant_depense)}` : null
-        ].filter(Boolean).join(' • ');
 
-        const acteursDetail = [
-          f.numero_employe_payeur ? `Payeur: ${f.numero_employe_payeur}` : null,
-          f.numero_employe_beneficiaire ? `Bénéf: ${f.numero_employe_beneficiaire}` : null,
-          !f.numero_employe_payeur && f.numero_employe ? `Emp: ${f.numero_employe}` : null,
-          f.numero_client ? `Cli: ${f.numero_client}` : null
-        ].filter(Boolean).join(' • ');
+        const rev = (f.montant_revenu !== null && f.montant_revenu !== undefined && parseFloat(f.montant_revenu) !== 0)
+          ? parseFloat(f.montant_revenu)
+          : null;
+        const dep = (f.montant_depense !== null && f.montant_depense !== undefined && parseFloat(f.montant_depense) !== 0)
+          ? parseFloat(f.montant_depense)
+          : null;
+
+        let montantHtml = '-';
+        if (dep !== null && rev !== null) {
+          montantHtml = `<span style="color:var(--danger);">- ${formatEuro(Math.abs(dep))}</span><br><span style="color:var(--success);">${formatEuro(Math.abs(rev))}</span>`;
+        } else if (dep !== null) {
+          montantHtml = `<span style="color:var(--danger);">- ${formatEuro(Math.abs(dep))}</span>`;
+        } else if (rev !== null) {
+          montantHtml = `<span style="color:var(--success);">${formatEuro(Math.abs(rev))}</span>`;
+        } else if (f.montant_depense !== null && f.montant_depense !== undefined) {
+          montantHtml = `<span style="color:var(--danger);">- ${formatEuro(0)}</span>`;
+        } else if (f.montant_revenu !== null && f.montant_revenu !== undefined) {
+          montantHtml = `<span style="color:var(--success);">${formatEuro(0)}</span>`;
+        }
+
+        const intervenantCode = f.numero_employe_payeur || f.numero_employe || null;
+        const intervenantTexte = formaterActeur(intervenantCode);
+
+        const beneficiaireCode = f.numero_client || f.numero_employe_beneficiaire || null;
+        const beneficiaireTexte = formaterActeur(beneficiaireCode);
 
         return `
           <tr>
             <td><strong>${ref}</strong> • ${motifs}<br><small style="color:var(--text-muted);">${dateStr}</small></td>
-            <td><strong>${montantsDetail || '-'}</strong></td>
-            <td><small>${acteursDetail || '-'}</small></td>
+            <td><strong>${montantHtml}</strong></td>
+            <td>${intervenantTexte}</td>
+            <td>${beneficiaireTexte}</td>
           </tr>
         `;
-      }).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune facture enregistrée.</td></tr>';
+      }).join('') : '<tr><td colspan="4" style="color:var(--text-muted);">Aucune facture enregistrée.</td></tr>';
 
       const clients = utilisateursCache.filter(u => u.type_compte === 'Client');
       document.getElementById('promote-client-select').innerHTML = clients.length
