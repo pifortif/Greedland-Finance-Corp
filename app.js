@@ -166,9 +166,8 @@ async function loadAllData(isStaff, isVIP, isPatron) {
   setupClientSection();
   if (isStaff) await setupStaffSection();
   if (isVIP) await setupVIPSection();
-  if (isPatron) await ;
+  if (isPatron) await setupAdminSection();
 }
-
 function showSection(id) {
   document.querySelectorAll('.app-section').forEach(s => s.classList.add('hidden'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
