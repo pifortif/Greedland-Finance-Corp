@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Greedland Finance Corp | Conseil & Financement</title>
   <link rel="stylesheet" href="style.css">
-<script src="supabase.min.js"></script>
+  <script src="supabase.min.js"></script>
 </head>
 <body>
   <header>
@@ -43,22 +43,22 @@
       <!-- Connexion & Inscription -->
       <div class="card">
         <div class="tabs">
-          <button class="tab-btn active" onclick="switchAuth('login')">Connexion</button>
-          <button class="tab-btn" onclick="switchAuth('register')">Ouvrir un compte</button>
+          <button type="button" class="tab-btn active" onclick="switchAuth('login')">Connexion</button>
+          <button type="button" class="tab-btn" onclick="switchAuth('register')">Ouvrir un compte</button>
         </div>
 
         <div id="auth-msg" class="alert alert-info hidden"></div>
 
         <!-- Formulaire Connexion -->
         <form id="form-login">
-          <label>Identifiant RP (prenom.nom)</label>
+          <label>Matricule (ex: C-1234, E-1234, D-1234)</label>
           <input type="text" id="login-id" placeholder="ex: C-4821" required>
           <label>Mot de passe</label>
           <input type="password" id="login-pass" required>
           <button type="submit" style="width: 100%;">Accéder à mon espace</button>
         </form>
 
- <!-- Formulaire Inscription -->
+        <!-- Formulaire Inscription -->
         <form id="form-register" class="hidden">
           <label>Nom & Prénom RP complet</label>
           <input type="text" id="reg-nom" placeholder="ex: John Doe" required>
@@ -79,6 +79,6 @@
     </div>
   </div>
 
-   <script src="app.js"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
