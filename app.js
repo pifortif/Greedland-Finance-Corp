@@ -2,6 +2,8 @@ const SUPABASE_URL = 'https://fbekhfsdxtvmqyfvzfdf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_irZHc7LBr9wd57YTKjesTA_c58Jy0Pt';
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const toEmail = (id) => `${id.trim().toLowerCase()}@greedland.rp`;
 const fmt = (n) => Number(n).toLocaleString('fr-FR') + ' €';
 
@@ -16,8 +18,12 @@ if (document.getElementById('form-login')) {
 }
 
 async function initPublicPage() {
-  const { data } = await db.from('types_prets').select('*').eq('actif', true);
-  loanTypes = data || [];
+  const { data, error } = await db.from('types_prets').select('*').eq('actif', true);
+  if (error || !data || data.length === 0) {
+    document.getElementById('sim-output').innerHTML = "Aucune formule de prêt disponible pour le moment.";
+    return;
+  }
+  loanTypes = data;
   const select = document.getElementById('sim-type');
   select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom}</option>`).join('');
 
@@ -28,29 +34,33 @@ async function initPublicPage() {
 }
 
 function applySelectedTypeLimits() {
-  const type = loanTypes.find(t => t.id === document.getElementById('sim-type').value);
+  const type = loanTypes.find(t => String(t.id) === String(document.getElementById('sim-type').value));
   if (!type) return;
 
   const sliderMontant = document.getElementById('sim-montant');
   const sliderDuree = document.getElementById('sim-duree');
 
-  sliderMontant.min = type.montant_min || 1000;
-  sliderMontant.max = type.montant_max || 500000;
-  if (Number(sliderMontant.value) > Number(sliderMontant.max)) sliderMontant.value = sliderMontant.max;
-  if (Number(sliderMontant.value) < Number(sliderMontant.min)) sliderMontant.value = sliderMontant.min;
+  const minM = Number(type.montant_min) || 1000;
+  const maxM = Number(type.montant_max) || 500000;
+  sliderMontant.min = minM;
+  sliderMontant.max = maxM;
+  sliderMontant.step = maxM >= 100000 ? 5000 : 1000;
+  if (Number(sliderMontant.value) > maxM) sliderMontant.value = maxM;
+  if (Number(sliderMontant.value) < minM) sliderMontant.value = minM;
 
+  const maxD = Number(type.duree_max_jours) || 45;
   sliderDuree.min = 1;
-  sliderDuree.max = type.duree_max_jours || 45;
-  if (Number(sliderDuree.value) > Number(sliderDuree.max)) sliderDuree.value = sliderDuree.max;
+  sliderDuree.max = maxD;
+  if (Number(sliderDuree.value) > maxD) sliderDuree.value = maxD;
 
   document.getElementById('sim-badge-interet').textContent = `${type.taux_interet} %`;
-  document.getElementById('sim-badge-assurance').textContent = `${type.taux_assurance || 0} %`;
+  document.getElementById('sim-badge-assurance').textContent = `${type.taux_assurance ?? 0} %`;
 
   updatePublicSim();
 }
 
 function updatePublicSim() {
-  const type = loanTypes.find(t => t.id === document.getElementById('sim-type').value);
+  const type = loanTypes.find(t => String(t.id) === String(document.getElementById('sim-type').value));
   if (!type) return;
 
   const montant = Number(document.getElementById('sim-montant').value) || 0;
@@ -72,12 +82,12 @@ function updatePublicSim() {
       <div>Coût de l'assurance : <strong style="color:#fff;">${fmt(coutAssurance)}</strong></div>
     </div>
     <div style="border-top: 1px solid var(--border); padding-top: 0.6rem;">
-      <strong>Montant total dû :</strong> <span style="font-size:1.1rem; color:#fff;">${fmt(totalDu)}</span><br>
+      <strong>Montant total dû :</strong> <span style="font-size:1.15rem; color:#fff;">${fmt(totalDu)}</span><br>
       <strong>Échéance quotidienne :</strong> <span style="color:var(--gold); font-size:1.15rem;">${fmt(parJour)} / jour réel</span>
-      <div style="font-size:0.8rem; color:var(--muted);">Soit ${duree} mensualités RP sur ${duree} mois RP.</div>
     </div>
   `;
 }
+
 function switchAuth(mode) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   event.target.classList.add('active');
@@ -107,7 +117,7 @@ document.getElementById('form-register')?.addEventListener('submit', async (e) =
   });
   if (error) return showAuthMsg("Erreur : " + error.message);
 
-  showAuthMsg("Demande envoyée ! Vous recevrez votre numéro client (C-xxxx) en jeu dès validation.");
+  showAuthMsg("Demande envoyée ! Vous recevrez votre matricule (C-xxxx) en jeu dès validation.");
   e.target.reset();
 });
 
@@ -181,34 +191,35 @@ async function logout() {
 // --- CLIENT ---
 async function setupClientSection() {
   const select = document.getElementById('loan-type');
-  select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom} (${t.taux_interet}% - Max ${fmt(t.montant_max)} / ${t.duree_max_jours}j)</option>`).join('');
+  select.innerHTML = loanTypes.map(t => `<option value="${t.id}">${t.nom} (Intérêt ${t.taux_interet}% + Assur. ${t.taux_assurance ?? 0}% - Max ${fmt(t.montant_max)} / ${t.duree_max_jours}j)</option>`).join('');
 
-   ['loan-type', 'loan-amount', 'loan-days'].forEach(id => {
+  ['loan-type', 'loan-amount', 'loan-days'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
-      const t = loanTypes.find(x => x.id === select.value);
+      const t = loanTypes.find(x => String(x.id) === String(select.value));
       const m = Number(document.getElementById('loan-amount').value) || 0;
       const d = Number(document.getElementById('loan-days').value) || 1;
       if (!t) return;
-      const tauxGlobal = Number(t.taux_interet) + Number(t.taux_assurance || 0);
-      const tot = Math.round(m * (1 + tauxGlobal / 100));
-      document.getElementById('loan-preview').innerHTML = `Total (Intérêts + Assurance ${t.taux_assurance || 0}%) : <strong>${fmt(tot)}</strong> | Soit <strong>${fmt(Math.round(tot / d))} / jour réel</strong>`;
+      const interets = Math.round(m * (Number(t.taux_interet) / 100));
+      const assurance = Math.round(m * ((Number(t.taux_assurance) || 0) / 100));
+      const tot = m + interets + assurance;
+      document.getElementById('loan-preview').innerHTML = `Intérêts : <strong>${fmt(interets)}</strong> | Assurance : <strong>${fmt(assurance)}</strong><br>Total dû : <strong>${fmt(tot)}</strong> | Soit <strong>${fmt(Math.round(tot / d))} / jour réel</strong>`;
     });
   });
 
   document.getElementById('form-new-loan').onsubmit = async (e) => {
     e.preventDefault();
-    const t = loanTypes.find(x => x.id === select.value);
+    const t = loanTypes.find(x => String(x.id) === String(select.value));
     const montant = Number(document.getElementById('loan-amount').value);
     const duree = Number(document.getElementById('loan-days').value);
     if (montant > t.montant_max || duree > t.duree_max_jours) return alert("Montant ou durée supérieure au plafond autorisé pour ce prêt.");
 
-    const tauxGlobal = Number(t.taux_interet) + Number(t.taux_assurance || 0);
+    const tauxGlobal = Number(t.taux_interet) + (Number(t.taux_assurance) || 0);
     const total = Math.round(montant * (1 + tauxGlobal / 100));
     const mensualite = Math.round(total / duree);
 
     await db.from('prets_legaux').insert({
       client_id: currentUser.id, type_pret_id: t.id, montant_prete: montant,
-      taux_interet: tauxGlobal, montant_total_a_rembourser: total,
+            taux_interet: tauxGlobal, montant_total_a_rembourser: total,
       duree_jours_reels: duree, mensualite_rp: mensualite, statut: 'En attente'
     });
     alert("Demande de prêt envoyée à un conseiller !");
@@ -240,6 +251,7 @@ async function setupClientSection() {
     <p><strong>Reste total à rembourser :</strong> <span style="color:var(--gold); font-size:1.2rem;">${fmt(totalDette)}</span></p>
   `;
 }
+
 // --- STAFF ---
 let cachedStaffLoans = [];
 let cachedClients = [];
@@ -285,8 +297,8 @@ function renderClientDossier() {
       <div><strong>Numéro Client :</strong> <span style="color:var(--gold);">${client.identifiant}</span></div>
       <div><strong>Nom & Prénom :</strong> ${client.nom_rp}</div>
       <div><strong>Date de naissance :</strong> ${client.date_naissance_rp || 'Non renseignée'}</div>
-      <div><strong>Téléphone RP :</strong> ${client.telephone_rp || '-'}</div>
-      <div><strong>Email RP :</strong> ${client.email_rp || '-'}</div>
+      <div><strong>Numéro de téléphone RP :</strong> ${client.telephone_rp || '-'}</div>
+      <div><strong>Adresse mail RP :</strong> ${client.email_rp || '-'}</div>
     </div>
   `;
 
@@ -322,7 +334,6 @@ function renderClientDossier() {
         </tr>`;
       }).join('')
     : '<tr><td colspan="5" style="color:var(--muted);">Aucun prêt en cours pour ce client.</td></tr>';
-
   const earlySelect = document.getElementById('early-loan-select');
   earlySelect.innerHTML = active.length
     ? active.map(l => {
@@ -465,7 +476,7 @@ async function setupAdminSection() {
     location.reload();
   };
 
- document.getElementById('form-create-type').onsubmit = async (e) => {
+  document.getElementById('form-create-type').onsubmit = async (e) => {
     e.preventDefault();
     const editId = document.getElementById('edit-type-id').value;
     const payload = {
@@ -491,7 +502,7 @@ async function setupAdminSection() {
     <tr>
       <td>${t.nom}</td>
       <td>${t.taux_interet}%</td>
-      <td>${t.taux_assurance || 0}%</td>
+      <td>${t.taux_assurance ?? 0}%</td>
       <td>${t.duree_max_jours}j</td>
       <td>${fmt(t.montant_max)}</td>
       <td>
@@ -527,27 +538,14 @@ async function setupAdminSection() {
     location.reload();
   };
 }
-
-async function fireEmployee(id, nom) {
-  if (!confirm(`Confirmer le licenciement de ${nom} ? Son accès employé sera immédiatement coupé.`)) return;
-  const { error } = await db.rpc('virer_employe', { target_user_id: id });
-  if (error) return alert("Erreur : " + error.message);
-  alert(`${nom} a été licencié et son accès a été révoqué.`);
-  location.reload();
-}
-
-async function disableLoanType(id) {
-  await db.from('types_prets').update({ actif: false }).eq('id', id);
-  location.reload();
-}
 function editLoanType(id) {
-  const t = loanTypes.find(x => x.id === id);
+  const t = loanTypes.find(x => String(x.id) === String(id));
   if (!t) return;
   document.getElementById('loan-form-title').textContent = `Modifier : ${t.nom}`;
   document.getElementById('edit-type-id').value = t.id;
   document.getElementById('type-nom').value = t.nom;
   document.getElementById('type-taux').value = t.taux_interet;
-  document.getElementById('type-assurance').value = t.taux_assurance || 0;
+  document.getElementById('type-assurance').value = t.taux_assurance ?? 0;
   document.getElementById('type-duree').value = t.duree_max_jours;
   document.getElementById('type-min').value = t.montant_min || 1000;
   document.getElementById('type-max').value = t.montant_max;
@@ -561,3 +559,17 @@ function resetTypeForm() {
   document.getElementById('edit-type-id').value = '';
   document.getElementById('btn-cancel-edit').classList.add('hidden');
 }
+
+async function fireEmployee(id, nom) {
+  if (!confirm(`Confirmer le licenciement de ${nom} ? Son accès employé sera immédiatement coupé.`)) return;
+  const { error } = await db.rpc('virer_employe', { target_user_id: id });
+  if (error) return alert("Erreur : " + error.message);
+  alert(`${nom} a été licencié et son accès a été révoqué.`);
+  location.reload();
+}
+
+async function disableLoanType(id) {
+  await db.from('types_prets').update({ actif: false }).eq('id', id);
+  location.reload();
+}
+
