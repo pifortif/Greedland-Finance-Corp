@@ -103,17 +103,12 @@ function showAuthMsg(txt) {
 
 document.getElementById('form-register')?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const nom = document.getElementById('reg-nom').value.trim();
-  const dob = document.getElementById('reg-dob').value;
-  const tel = document.getElementById('reg-tel').value.trim();
-  const mail = document.getElementById('reg-mail').value.trim();
-  const password = document.getElementById('reg-pass').value;
-  const tempId = 'attente.' + Math.floor(100000 + Math.random() * 900000);
-
-  const { error } = await db.auth.signUp({
-    email: toEmail(tempId),
-    password,
-    options: { data: { nom_rp: nom, date_naissance_rp: dob, telephone_rp: tel, email_rp: mail } }
+  const { error } = await db.rpc('demander_ouverture_compte', {
+    p_nom_rp: document.getElementById('reg-nom').value.trim(),
+    p_dob: document.getElementById('reg-dob').value,
+    p_telephone: document.getElementById('reg-tel').value.trim(),
+    p_email_rp: document.getElementById('reg-mail').value.trim(),
+    p_password: document.getElementById('reg-pass').value
   });
   if (error) return showAuthMsg("Erreur : " + error.message);
 
