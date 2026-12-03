@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Greedland Finance Corp. | Simulateur de Prêt</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="api.js"></script>
@@ -18,7 +19,7 @@
   <main>
     <div class="hero-title">
       <h1>Simulateur de Financement</h1>
-      <p>Estimez instantanément le coût de votre prêt et vos échéances.</p>
+      <p>Estimez instantanément le coût de votre prêt et vos mensualités (1 jour réel = 1 mois RP).</p>
     </div>
 
     <div class="card simulator-grid">
@@ -46,12 +47,12 @@
         <div class="control-group">
           <label>
             Durée du remboursement
-            <span class="val" id="display-duree">0 jours</span>
+            <span class="val" id="display-duree">0 mois</span>
           </label>
           <input type="range" id="range-duree" min="1" max="365" step="1" value="30">
           <div class="bounds">
-            <span id="min-duree">0 j</span>
-            <span id="max-duree">0 j</span>
+            <span id="min-duree">0 mois</span>
+            <span id="max-duree">0 mois</span>
           </div>
         </div>
 
@@ -76,13 +77,8 @@
           </div>
 
           <div class="result-row">
-            <span>Mensualité estimée (base 30j)</span>
+            <span>Mensualité (1 mois RP = 1 jour réel)</span>
             <strong id="res-mensualite">0,00 € / mois</strong>
-          </div>
-
-          <div class="result-row">
-            <span>Échéance journalière</span>
-            <strong id="res-journalier">0,00 € / jour</strong>
           </div>
 
           <div class="result-row">
@@ -92,95 +88,4 @@
 
           <div class="result-row">
             <span>Coût total de l'assurance</span>
-            <strong id="res-assurance">0,00 €</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <script>
-    let offresList = [];
-
-    const selectOffre = document.getElementById('select-offre');
-    const rangeMontant = document.getElementById('range-montant');
-    const rangeDuree = document.getElementById('range-duree');
-
-    async function chargerOffres() {
-      const { data, error } = await db
-        .from('offres')
-        .select('*')
-        .order('montant_min', { ascending: true });
-
-      if (error || !data || data.length === 0) {
-        selectOffre.innerHTML = '<option value="">Aucune offre disponible</option>';
-        return;
-      }
-
-      offresList = data;
-      selectOffre.innerHTML = data.map((offre, index) => 
-        `<option value="${index}">${offre.nom_pret}</option>`
-      ).join('');
-
-      appliquerOffre(0);
-    }
-
-    function appliquerOffre(index) {
-      const offre = offresList[index];
-      if (!offre) return;
-
-      rangeMontant.min = offre.montant_min;
-      rangeMontant.max = offre.montant_max;
-      rangeMontant.step = offre.montant_max >= 100000 ? 1000 : 100;
-      rangeMontant.value = offre.montant_min;
-
-      rangeDuree.min = offre.duree_min_jours;
-      rangeDuree.max = offre.duree_max_jours;
-      rangeDuree.value = offre.duree_min_jours;
-
-      document.getElementById('min-montant').textContent = formatEuro(offre.montant_min);
-      document.getElementById('max-montant').textContent = formatEuro(offre.montant_max);
-      document.getElementById('min-duree').textContent = `${offre.duree_min_jours} j`;
-      document.getElementById('max-duree').textContent = `${offre.duree_max_jours} j`;
-
-      document.getElementById('display-taux-interet').textContent = `${Number(offre.taux_interet).toFixed(2)} %`;
-      document.getElementById('display-taux-assurance').textContent = `${Number(offre.taux_assurance).toFixed(2)} %`;
-
-      calculerSimulation();
-    }
-
-    function calculerSimulation() {
-      const offre = offresList[selectOffre.value];
-      if (!offre) return;
-
-      const montant = parseFloat(rangeMontant.value);
-      const dureeJours = parseInt(rangeDuree.value, 10);
-
-      document.getElementById('display-montant').textContent = formatEuro(montant);
-      document.getElementById('display-duree').textContent = `${dureeJours} jour${dureeJours > 1 ? 's' : ''}`;
-
-      const tauxInteret = parseFloat(offre.taux_interet) / 100;
-      const tauxAssurance = parseFloat(offre.taux_assurance) / 100;
-
-      const coutInterets = montant * tauxInteret;
-      const coutAssurance = montant * tauxAssurance;
-      const totalDu = montant + coutInterets + coutAssurance;
-
-      const echeanceJournaliere = totalDu / dureeJours;
-      const mensualiteEstimee = echeanceJournaliere * 30;
-
-      document.getElementById('res-total').textContent = formatEuro(totalDu);
-      document.getElementById('res-mensualite').textContent = `${formatEuro(mensualiteEstimee)} / mois`;
-      document.getElementById('res-journalier').textContent = `${formatEuro(echeanceJournaliere)} / jour`;
-      document.getElementById('res-interets').textContent = formatEuro(coutInterets);
-      document.getElementById('res-assurance').textContent = formatEuro(coutAssurance);
-    }
-
-    selectOffre.addEventListener('change', (e) => appliquerOffre(e.target.value));
-    rangeMontant.addEventListener('input', calculerSimulation);
-    rangeDuree.addEventListener('input', calculerSimulation);
-
-    chargerOffres();
-  </script>
-</body>
-</html>
+            <strong id="res-assurance">0,0
