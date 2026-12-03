@@ -288,7 +288,7 @@
             <table>
               <thead>
                 <tr>
-                  <th>N° / Motif</th>
+                  <th>N° / Motifs</th>
                   <th>Montants</th>
                   <th>Intervenants</th>
                 </tr>
@@ -807,10 +807,8 @@
 
         const { error: facError } = await client.from('facture').insert([{
           numero_facture: numFacturePret,
-          date_facture: new Date().toISOString(),
-          type_operation: 'Depense',
-          motif: 'Accord de prêt',
-          montant: -Math.abs(montantAccorde),
+          date: new Date().toISOString(),
+          motif_depense: 'Accord de prêt',
           montant_depense: Math.abs(montantAccorde),
           numero_employe: currentStaff.numero_compte,
           numero_client: p.numero_compte,
@@ -963,7 +961,7 @@
 
       const [finRes, facRes] = await Promise.all([
         client.from('finance').select('*'),
-        client.from('facture').select('*').order('date_facture', { ascending: false })
+        client.from('facture').select('*').order('date', { ascending: false })
       ]);
 
       const finances = finRes.data || [];
@@ -977,19 +975,17 @@
         <tr>
           <td>${f.libelle || f.type || f.description || 'Mouvement'}</td>
           <td><strong>${formatEuro(f.montant ?? f.solde)}</strong></td>
-          <td>${formatDate(f.created_at || f.date_operation)}</td>
+          <td>${formatDate(f.created_at || f.date_operation || f.date)}</td>
         </tr>
       `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune donnée financière.</td></tr>';
 
       document.getElementById('tbody-factures').innerHTML = factures.length ? factures.map(f => {
-        const ref = f.numero_facture || f.reference || f.numero_facture || 'Facture';
-        const dateStr = formatDate(f.date_facture || f.created_at);
+        const ref = f.numero_facture || 'Facture';
+        const dateStr = formatDate(f.date);
+        const motifs = [f.motif_revenu, f.motif_depense].filter(Boolean).join(' / ') || '-';
         const montantsDetail = [
           f.montant_revenu !== null && f.montant_revenu !== undefined ? `Rev: ${formatEuro(f.montant_revenu)}` : null,
-          f.montant_depense !== null && f.montant_depense !== undefined ? `Dép: ${formatEuro(f.montant_depense)}` : null,
-          (f.montant_revenu === null || f.montant_revenu === undefined) &&
-          (f.montant_depense === null || f.montant_depense === undefined) &&
-          f.montant !== null && f.montant !== undefined ? formatEuro(f.montant) : null
+          f.montant_depense !== null && f.montant_depense !== undefined ? `Dép: ${formatEuro(f.montant_depense)}` : null
         ].filter(Boolean).join(' • ');
 
         const acteursDetail = [
@@ -1001,7 +997,7 @@
 
         return `
           <tr>
-            <td><strong>${ref}</strong> • ${f.motif || '-'}<br><small style="color:var(--text-muted);">${dateStr}</small></td>
+            <td><strong>${ref}</strong> • ${motifs}<br><small style="color:var(--text-muted);">${dateStr}</small></td>
             <td><strong>${montantsDetail || '-'}</strong></td>
             <td><small>${acteursDetail || '-'}</small></td>
           </tr>
