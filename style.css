@@ -302,3 +302,38 @@ th {
 .status-pending { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
 .status-ok { background: rgba(16, 185, 129, 0.15); color: var(--success); }
 .status-ko { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+.link-action {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.link-action:hover {
+  color: var(--accent-hover);
+}
+
+.form-footer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.2rem;
+}
+
+.account-badge-info {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 1.2rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.account-badge-info strong {
+  color: var(--accent);
+}
