@@ -128,4 +128,1152 @@
 
       <!-- Sélection d'un client par numéro de compte -->
       <div class="control-group">
-        <label for="select-client-compte">Sélectionner un client par numéro
+        <label for="select-client-compte">Sélectionner un client par numéro de compte</label>
+        <select id="select-client-compte">
+          <option value="">-- Choisir un client --</option>
+        </select>
+      </div>
+
+      <div id="client-detail-panel" style="display: none;">
+        <div class="grid-2-cols">
+          <!-- Infos perso client + modification -->
+          <div class="action-box" style="margin-top: 0;">
+            <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Informations personnelles du client</h2>
+            <form id="form-edit-client">
+              <div class="form-grid-2">
+                <div class="control-group">
+                  <label for="cli-nom">Nom</label>
+                  <input type="text" id="cli-nom" required>
+                </div>
+                <div class="control-group">
+                  <label for="cli-prenom">Prénom</label>
+                  <input type="text" id="cli-prenom" required>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="control-group">
+                  <label for="cli-naissance">Date de naissance</label>
+                  <input type="date" id="cli-naissance" required>
+                </div>
+                <div class="control-group">
+                  <label for="cli-telephone">Téléphone</label>
+                  <input type="tel" id="cli-telephone" required>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="control-group">
+                  <label for="cli-email">E-mail</label>
+                  <input type="email" id="cli-email" required>
+                </div>
+                <div class="control-group">
+                  <label for="cli-statut">Statut du compte</label>
+                  <select id="cli-statut">
+                    <option value="En attente">En attente</option>
+                    <option value="Ouvert">Ouvert</option>
+                    <option value="Fermé">Fermé</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+            </form>
+          </div>
+
+          <!-- Opérations sur un prêt en cours sélectionné -->
+          <div class="action-box" style="margin-top: 0;">
+            <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Opérations sur un prêt en cours</h2>
+            <div class="control-group">
+              <label for="select-active-loan">Prêt en cours du client</label>
+              <select id="select-active-loan">
+                <option value="">-- Aucun prêt en cours sélectionné --</option>
+              </select>
+            </div>
+
+            <div id="loan-ops-controls" style="display: none;">
+              <div class="account-badge-info" id="loan-ops-summary"></div>
+
+              <!-- 1. Ajustement durée -> modifie mensualité -->
+              <div class="control-group">
+                <label for="op-new-duree">Ajuster la durée (mois RP / jours) → modifie mensualité</label>
+                <div class="inline-actions">
+                  <input type="number" id="op-new-duree" min="1" step="1" style="flex: 1;">
+                  <button type="button" class="btn-secondary" id="btn-apply-duree">Appliquer durée</button>
+                </div>
+              </div>
+
+              <!-- 2. Ajustement mensualité -> modifie durée -->
+              <div class="control-group">
+                <label for="op-new-mensualite">Ajuster la mensualité (€) → modifie durée</label>
+                <div class="inline-actions">
+                  <input type="number" id="op-new-mensualite" min="1" step="0.01" style="flex: 1;">
+                  <button type="button" class="btn-secondary" id="btn-apply-mensualite">Appliquer mensualité</button>
+                </div>
+              </div>
+
+              <!-- 3. Remboursement par anticipation -->
+              <div class="control-group" style="margin-bottom: 0;">
+                <label for="op-anticipation-montant">Remboursement par anticipation (€)</label>
+                <div class="inline-actions">
+                  <input type="number" id="op-anticipation-montant" min="1" step="0.01" placeholder="Montant remboursé" style="flex: 1;">
+                  <select id="op-anticipation-impact" style="width: auto;">
+                    <option value="mensualite">Réduire la mensualité</option>
+                    <option value="duree">Réduire la durée</option>
+                  </select>
+                  <button type="button" class="btn-primary" id="btn-apply-anticipation">Rembourser</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Demandes de prêt du client par statut -->
+        <h2 style="font-size: 1.2rem; margin-top: 1rem;">Prêts du client (En attente, En cours, Terminé, Refusé)</h2>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>N° Demande / Offre</th>
+                <th>Montant</th>
+                <th>Restant dû</th>
+                <th>Mensualité</th>
+                <th>Durée</th>
+                <th>Statut</th>
+                <th>Décision</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-client-loans"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         3. ADMINISTRATIONS
+         ========================================================= -->
+    <section id="sec-administrations" class="card" style="display: none;">
+      <div class="section-title">
+        <h1>Administrations</h1>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>Trésorerie / Finances</small>
+          <strong id="admin-kpi-finance">0,00 €</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Total Factures</small>
+          <strong id="admin-kpi-factures">0</strong>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="action-box" style="margin-top: 0;">
+          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Finances de l'entreprise</h2>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>Libellé / Type</th>
+                  <th>Montant</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-finance"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="action-box" style="margin-top: 0;">
+          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Factures</h2>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>N° / Motif</th>
+                  <th>Montants</th>
+                  <th>Intervenants</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-factures"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-cols">
+        <div class="action-box" style="margin-top: 0;">
+          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Promouvoir un Client en Staff (C-xxxx → S-xxxx)</h2>
+          <form id="form-promote-client">
+            <div class="control-group">
+              <label for="promote-client-select">Client à passer en Staff</label>
+              <select id="promote-client-select" required></select>
+            </div>
+            <div class="control-group">
+              <label for="promote-role-select">Rôle Staff attribué</label>
+              <select id="promote-role-select" required>
+                <option value="Employé">Employé</option>
+                <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
+                <option value="Directeur / Directrice">Directeur / Directrice</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-primary" style="width: 100%;">Passer en Staff et générer S-xxxx</button>
+          </form>
+        </div>
+
+        <div class="action-box" style="margin-top: 0;" id="box-illegal-access">
+          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Gestion de l'accès illégal</h2>
+          <p id="illegal-access-notice" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+            Réservé aux membres disposant de l'accès illégal autorisé.
+          </p>
+          <form id="form-illegal-access">
+            <div class="control-group">
+              <label for="illegal-user-select">Utilisateur (Employé ou Client)</label>
+              <select id="illegal-user-select" required></select>
+            </div>
+            <div class="control-group">
+              <label for="illegal-status-select">Accès illégal</label>
+              <select id="illegal-status-select">
+                <option value="Non Autorisé">Non Autorisé</option>
+                <option value="Autorisé">Autorisé</option>
+              </select>
+            </div>
+            <button type="submit" class="btn-warn btn-sm" style="width: 100%; min-height: 44px;" id="btn-save-illegal">
+              Mettre à jour l'accès illégal
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="action-box">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Gestion des employés & Recrutement</h2>
+
+        <form id="form-recruit-staff" class="form-grid-2" style="margin-bottom: 1.5rem;">
+          <div class="control-group">
+            <label for="rec-nom">Nom (Recrutement)</label>
+            <input type="text" id="rec-nom" required placeholder="Nom">
+          </div>
+          <div class="control-group">
+            <label for="rec-prenom">Prénom</label>
+            <input type="text" id="rec-prenom" required placeholder="Prénom">
+          </div>
+          <div class="control-group">
+            <label for="rec-naissance">Date de naissance</label>
+            <input type="date" id="rec-naissance" required>
+          </div>
+          <div class="control-group">
+            <label for="rec-telephone">Téléphone</label>
+            <input type="tel" id="rec-telephone" required placeholder="06 00 00 00 00">
+          </div>
+          <div class="control-group">
+            <label for="rec-email">E-mail</label>
+            <input type="email" id="rec-email" required placeholder="staff@greedland.fr">
+          </div>
+          <div class="control-group">
+            <label for="rec-role">Rôle Staff</label>
+            <select id="rec-role">
+              <option value="Employé">Employé</option>
+              <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
+              <option value="Directeur / Directrice">Directeur / Directrice</option>
+            </select>
+          </div>
+          <div class="control-group" style="grid-column: 1 / -1; margin-bottom: 0;">
+            <button type="submit" class="btn-primary" style="width: 100%;">Recruter un nouvel employé (S-xxxx)</button>
+          </div>
+        </form>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>N° Compte</th>
+                <th>Nom & Prénom</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th>Accès illégal</th>
+                <th>Actions Staff</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-staff-list"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         4. BLANCHIMENT
+         ========================================================= -->
+    <section id="sec-blanchiment" class="card" style="display: none;">
+      <div class="section-title">
+        <h1>Blanchiment</h1>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>Caisse d'argent sale</small>
+          <strong id="blanchiment-caisse">0,00 €</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Demandes en attente / en cours</small>
+          <strong id="blanchiment-count">0</strong>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Dossier / Client</th>
+              <th>Montant sale</th>
+              <th>Montant blanchi</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-blanchiment"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentStaff = null;
+    let offresCache = [];
+    let utilisateursCache = [];
+    let pretsCache = [];
+    let selectedClientId = null;
+
+    // État local de durée restante par prêt (en mois RP / jours)
+    const dureeRestanteParPret = {};
+
+    const alertBox = document.getElementById('alert-box');
+
+    function afficherAlerte(msg, type = 'success') {
+      alertBox.textContent = msg;
+      alertBox.className = `alert-box alert-${type}`;
+      alertBox.style.display = 'block';
+    }
+
+    function pillStatut(statut) {
+      const s = (statut || '').toLowerCase();
+      if (s.includes('cours') || s.includes('ouvert') || s.includes('valid') || s.includes('pay') || s.includes('termin')) {
+        return `<span class="status-pill status-ok">${statut}</span>`;
+      }
+      if (s.includes('refus') || s.includes('ferm') || s.includes('annul')) {
+        return `<span class="status-pill status-ko">${statut}</span>`;
+      }
+      return `<span class="status-pill status-pending">${statut || 'En attente'}</span>`;
+    }
+
+    function getDureePret(p) {
+      if (dureeRestanteParPret[p.id] !== undefined) {
+        return Math.max(1, parseInt(dureeRestanteParPret[p.id], 10));
+      }
+      return Math.max(1, parseInt(p.duree_souhaitee_jours ?? 1, 10));
+    }
+
+    function getMensualitePret(p) {
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const duree = getDureePret(p);
+      return restant / duree;
+    }
+
+    document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const target = btn.dataset.section;
+        document.querySelectorAll('.nav-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('main > section').forEach(sec => {
+          sec.style.display = (sec.id === `sec-${target}`) ? 'block' : 'none';
+        });
+      });
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', deconnexion);
+
+    (async () => {
+      const profil = await getUtilisateurConnecte();
+      if (!profil || profil.type_compte !== 'Staff' || profil.statut === 'Fermé') {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      currentStaff = profil;
+      document.getElementById('staff-main').style.display = 'block';
+
+      const hasIllegal = currentStaff.acces_illegal === 'Autorisé';
+      document.getElementById('header-staff-info').innerHTML =
+        `<strong>${currentStaff.numero_compte}</strong> • ${currentStaff.prenom} ${currentStaff.nom} (${currentStaff.role_staff || 'Staff'})` +
+        (hasIllegal ? ' • <span style="color:var(--warning);font-weight:700;">Accès illégal</span>' : '');
+
+      const tabBlanchiment = document.getElementById('nav-tab-blanchiment');
+      if (!hasIllegal) {
+        tabBlanchiment.disabled = true;
+        tabBlanchiment.title = 'Accès illégal non autorisé';
+        document.getElementById('btn-save-illegal').disabled = true;
+        document.getElementById('illegal-access-notice').textContent =
+          'Vous ne disposez pas de l’accès illégal : modification impossible.';
+      } else {
+        document.getElementById('illegal-access-notice').textContent =
+          'Vous disposez de l’accès illégal : vous pouvez accorder ou retirer cet accès.';
+      }
+
+      await chargerDonneesGlobales();
+      rendreMonCompte();
+      rendreGestionClient();
+      await rendreAdministrations();
+      if (hasIllegal) {
+        await rendreBlanchiment();
+      }
+    })();
+
+    async function chargerDonneesGlobales() {
+      const client = verifierDbPret();
+
+      const [offresRes, usersRes, pretsRes] = await Promise.all([
+        client.from('offres').select('*').order('montant_min', { ascending: true }),
+        client.from('utilisateurs').select('*').order('nom', { ascending: true }),
+        client.from('gestion_prets').select('*').order('date_demande', { ascending: false })
+      ]);
+
+      offresCache = offresRes.data || [];
+      utilisateursCache = usersRes.data || [];
+      pretsCache = pretsRes.data || [];
+    }
+
+    function getOffreSelectionnee() {
+      const val = document.getElementById('my-loan-offre').value;
+      return offresCache.find(o => String(o.nom_offre ?? o.nom_pret ?? o.id) === String(val)) || offresCache[0] || {
+        nom_pret: 'Prêt standard',
+        taux_interet: 5,
+        taux_assurance: 1
+      };
+    }
+
+    function genererNumeroDemande() {
+      return `DEM-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    function genererNumeroFactureAleatoire(prefixe) {
+      return `${prefixe}-${Math.floor(1000 + Math.random() * 9000)}`;
+    }
+
+    // =========================================================
+    // 1. MON COMPTE
+    // =========================================================
+    function rendreMonCompte() {
+      document.getElementById('my-profile-box').innerHTML = `
+        <div class="profile-item"><small>Numéro de compte</small><strong>${currentStaff.numero_compte}</strong></div>
+        <div class="profile-item"><small>Identité</small><strong>${currentStaff.prenom} ${currentStaff.nom}</strong></div>
+        <div class="profile-item"><small>Date de naissance</small><strong>${formatDate(currentStaff.date_naissance)}</strong></div>
+        <div class="profile-item"><small>Téléphone</small><strong>${currentStaff.telephone || '-'}</strong></div>
+        <div class="profile-item"><small>E-mail</small><strong>${currentStaff.email || '-'}</strong></div>
+        <div class="profile-item"><small>Rôle / Accès illégal</small><strong>${currentStaff.role_staff || 'Staff'} • ${currentStaff.acces_illegal}</strong></div>
+      `;
+
+      const selectOffre = document.getElementById('my-loan-offre');
+      selectOffre.innerHTML = offresCache.map(o => {
+        const nom = o.nom_pret || o.nom_offre || 'Offre';
+        return `<option value="${nom}">${nom} (Int. ${o.taux_interet}% / Ass. ${o.taux_assurance}%)</option>`;
+      }).join('');
+
+      const mesPrets = pretsCache.filter(p => p.numero_compte === currentStaff.numero_compte);
+      const enCours = mesPrets.filter(p => p.statut === 'En cours');
+      const enAttente = mesPrets.filter(p => p.statut === 'En attente');
+
+      document.getElementById('my-kpi-encours').textContent = enCours.length;
+      document.getElementById('my-kpi-attente').textContent = enAttente.length;
+
+      const tbody = document.getElementById('tbody-my-loans');
+      const visibles = mesPrets.filter(p => p.statut === 'En cours' || p.statut === 'En attente');
+      tbody.innerHTML = visibles.length ? visibles.map(p => `
+        <tr>
+          <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
+          <td>${formatEuro(p.montant_souhaite)}</td>
+          <td>${formatEuro(p.restant_du ?? p.montant_total_du)}</td>
+          <td>${formatEuro(getMensualitePret(p))} / mois</td>
+          <td>${getDureePret(p)} mois RP (${p.duree_souhaitee_jours}j)</td>
+          <td>${pillStatut(p.statut)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucun prêt en cours ou demande en attente.</td></tr>';
+
+      updateMyLoanPreview();
+    }
+
+    function updateMyLoanPreview() {
+      const offre = getOffreSelectionnee();
+      const montant = parseFloat(document.getElementById('my-loan-montant').value) || 0;
+      const duree = Math.max(1, parseInt(document.getElementById('my-loan-duree').value, 10) || 1);
+      const coutPret = montant * ((parseFloat(offre.taux_interet) || 0) / 100);
+      const coutAssurance = montant * ((parseFloat(offre.taux_assurance) || 0) / 100);
+      const total = montant + coutPret + coutAssurance;
+      const mens = total / duree;
+
+      document.getElementById('my-loan-preview').innerHTML =
+        `Simulation : Total dû <strong>${formatEuro(total)}</strong> — Mensualité <strong>${formatEuro(mens)}</strong>`;
+    }
+
+    document.getElementById('my-loan-offre').addEventListener('change', updateMyLoanPreview);
+    document.getElementById('my-loan-montant').addEventListener('input', updateMyLoanPreview);
+    document.getElementById('my-loan-duree').addEventListener('input', updateMyLoanPreview);
+
+    document.getElementById('form-my-loan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const offre = getOffreSelectionnee();
+      const montant = parseFloat(document.getElementById('my-loan-montant').value);
+      const duree = Math.max(1, parseInt(document.getElementById('my-loan-duree').value, 10));
+      const tauxInteret = parseFloat(offre.taux_interet) || 0;
+      const tauxAssurance = parseFloat(offre.taux_assurance) || 0;
+      const coutPret = montant * (tauxInteret / 100);
+      const coutAssurance = montant * (tauxAssurance / 100);
+      const totalDu = montant + coutPret + coutAssurance;
+
+      const { error } = await verifierDbPret().from('gestion_prets').insert([{
+        numero_demande: genererNumeroDemande(),
+        numero_compte: currentStaff.numero_compte,
+        nom_offre: offre.nom_pret || offre.nom_offre || 'Prêt',
+        montant_souhaite: montant,
+        duree_souhaitee_jours: duree,
+        taux_interet: tauxInteret,
+        taux_assurance: tauxAssurance,
+        montant_total_du: totalDu,
+        cout_pret: coutPret,
+        cout_assurance: coutAssurance,
+        restant_du: totalDu,
+        statut: 'En attente'
+      }]);
+
+      if (error) {
+        afficherAlerte('Erreur lors de la création de la demande : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte('Demande de prêt enregistrée en statut "En attente".', 'success');
+      e.target.reset();
+      await chargerDonneesGlobales();
+      rendreMonCompte();
+    });
+
+    // =========================================================
+    // 2. GESTION CLIENT
+    // =========================================================
+    function rendreGestionClient() {
+      const pendingClients = utilisateursCache.filter(u => u.type_compte === 'Client' && u.statut === 'En attente');
+      const tbodyPending = document.getElementById('tbody-pending-clients');
+      tbodyPending.innerHTML = pendingClients.length ? pendingClients.map(u => `
+        <tr>
+          <td>${u.nom} ${u.prenom}</td>
+          <td>${formatDate(u.date_naissance)}</td>
+          <td>${u.telephone || '-'}</td>
+          <td>${u.email || '-'}</td>
+          <td><strong>${u.numero_compte}</strong></td>
+          <td>
+            <button type="button" class="btn-sm btn-success" onclick="validerOuvertureClient('${u.id}')">
+              Valider & Générer C-xxxx
+            </button>
+          </td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucune demande d’ouverture en attente.</td></tr>';
+
+      const clients = utilisateursCache.filter(u => u.type_compte === 'Client');
+      const selectClient = document.getElementById('select-client-compte');
+      selectClient.innerHTML = '<option value="">-- Choisir un client (N° de compte) --</option>' +
+        clients.map(c => `<option value="${c.id}">${c.numero_compte} — ${c.nom} ${c.prenom} (${c.statut})</option>`).join('');
+
+      if (selectedClientId) {
+        selectClient.value = selectedClientId;
+        afficherDetailClient(selectedClientId);
+      }
+    }
+
+    window.validerOuvertureClient = async function(userId) {
+      const nouveauNumero = await genererNumeroCompteUnique('Client');
+      const { error } = await verifierDbPret()
+        .from('utilisateurs')
+        .update({ numero_compte: nouveauNumero, statut: 'Ouvert' })
+        .eq('id', userId);
+
+      if (error) {
+        afficherAlerte('Erreur validation compte : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte(`Compte validé avec l'identifiant ${nouveauNumero}.`, 'success');
+      await chargerDonneesGlobales();
+      rendreGestionClient();
+      await rendreAdministrations();
+    };
+
+    document.getElementById('select-client-compte').addEventListener('change', (e) => {
+      selectedClientId = e.target.value || null;
+      if (!selectedClientId) {
+        document.getElementById('client-detail-panel').style.display = 'none';
+        return;
+      }
+      afficherDetailClient(selectedClientId);
+    });
+
+    function afficherDetailClient(userId) {
+      const u = utilisateursCache.find(item => item.id === userId);
+      if (!u) return;
+
+      document.getElementById('client-detail-panel').style.display = 'block';
+      document.getElementById('cli-nom').value = u.nom || '';
+      document.getElementById('cli-prenom').value = u.prenom || '';
+      document.getElementById('cli-naissance').value = u.date_naissance || '';
+      document.getElementById('cli-telephone').value = u.telephone || '';
+      document.getElementById('cli-email').value = u.email || '';
+      document.getElementById('cli-statut').value = u.statut || 'En attente';
+
+      const pretsClient = pretsCache.filter(p => p.numero_compte === u.numero_compte);
+      const tbodyLoans = document.getElementById('tbody-client-loans');
+      tbodyLoans.innerHTML = pretsClient.length ? pretsClient.map(p => {
+        const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+        const mens = getMensualitePret(p);
+        const duree = getDureePret(p);
+        return `
+          <tr>
+            <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
+            <td>${formatEuro(p.montant_souhaite)}</td>
+            <td>${formatEuro(restant)}</td>
+            <td>${formatEuro(mens)} / mois</td>
+            <td>${duree} mois RP</td>
+            <td>${pillStatut(p.statut)}</td>
+            <td class="inline-actions">
+              ${p.statut === 'En attente' ? `
+                <button type="button" class="btn-sm btn-success" onclick="changerStatutPret('${p.id}', 'En cours')">Accepter</button>
+                <button type="button" class="btn-sm btn-danger" onclick="changerStatutPret('${p.id}', 'Refusé')">Refuser</button>
+              ` : ''}
+              ${p.statut === 'En cours' ? `
+                <button type="button" class="btn-sm btn-secondary" onclick="selectionnerPretOperation('${p.id}')">Opérer</button>
+              ` : '-'}
+            </td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="7" style="color:var(--text-muted);">Aucun prêt enregistré pour ce client.</td></tr>';
+
+      const actifs = pretsClient.filter(p => p.statut === 'En cours');
+      const selActive = document.getElementById('select-active-loan');
+      selActive.innerHTML = '<option value="">-- Choisir un prêt en cours --</option>' +
+        actifs.map(p => `<option value="${p.id}">${p.numero_demande || p.nom_offre} — Restant dû ${formatEuro(p.restant_du ?? p.montant_total_du)}</option>`).join('');
+
+      document.getElementById('loan-ops-controls').style.display = 'none';
+    }
+
+    document.getElementById('form-edit-client').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedClientId) return;
+
+      const { error } = await verifierDbPret().from('utilisateurs').update({
+        nom: document.getElementById('cli-nom').value.trim(),
+        prenom: document.getElementById('cli-prenom').value.trim(),
+        date_naissance: document.getElementById('cli-naissance').value,
+        telephone: document.getElementById('cli-telephone').value.trim(),
+        email: document.getElementById('cli-email').value.trim(),
+        statut: document.getElementById('cli-statut').value
+      }).eq('id', selectedClientId);
+
+      if (error) {
+        afficherAlerte('Erreur modification client : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte('Informations du client mises à jour.', 'success');
+      await chargerDonneesGlobales();
+      rendreGestionClient();
+    });
+
+    window.changerStatutPret = async function(pretId, nouveauStatut) {
+      const client = verifierDbPret();
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      const payload = { statut: nouveauStatut };
+
+      if (nouveauStatut === 'En cours' && p && (p.restant_du === null || p.restant_du === undefined)) {
+        payload.restant_du = p.montant_total_du;
+      }
+      if (nouveauStatut === 'Terminé') {
+        payload.restant_du = 0;
+      }
+
+      const { error } = await client.from('gestion_prets').update(payload).eq('id', pretId);
+      if (error) {
+        afficherAlerte('Erreur mise à jour prêt : ' + error.message, 'error');
+        return;
+      }
+
+      // Génération de la facture d'accord de prêt (type P-xxxx)
+      if (nouveauStatut === 'En cours' && p) {
+        const numFacturePret = genererNumeroFactureAleatoire('P');
+        const montantAccorde = parseFloat(p.montant_souhaite) || 0;
+
+        const { error: facError } = await client.from('facture').insert([{
+          numero_facture: numFacturePret,
+          date_facture: new Date().toISOString(),
+          type_operation: 'Depense',
+          motif: 'Accord de prêt',
+          montant: -Math.abs(montantAccorde),
+          montant_depense: Math.abs(montantAccorde),
+          numero_employe: currentStaff.numero_compte,
+          numero_client: p.numero_compte,
+          numero_demande: p.numero_demande || null
+        }]);
+
+        if (facError) {
+          afficherAlerte('Prêt accepté, mais erreur facture : ' + facError.message, 'error');
+          return;
+        }
+
+        afficherAlerte(
+          `Prêt accepté (${p.numero_demande || ''}). Facture ${numFacturePret} ("Accord de prêt" — ${formatEuro(montantAccorde)}) générée.`,
+          'success'
+        );
+      } else {
+        afficherAlerte(`Prêt passé au statut "${nouveauStatut}".`, 'success');
+      }
+
+      await chargerDonneesGlobales();
+      rendreMonCompte();
+      rendreGestionClient();
+      await rendreAdministrations();
+    };
+
+    window.selectionnerPretOperation = function(pretId) {
+      document.getElementById('select-active-loan').value = pretId;
+      chargerPanneauOperationsPret(pretId);
+    };
+
+    document.getElementById('select-active-loan').addEventListener('change', (e) => {
+      chargerPanneauOperationsPret(e.target.value);
+    });
+
+    function chargerPanneauOperationsPret(pretId) {
+      const box = document.getElementById('loan-ops-controls');
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      if (!p) {
+        box.style.display = 'none';
+        return;
+      }
+      box.style.display = 'block';
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const mens = getMensualitePret(p);
+      const duree = getDureePret(p);
+
+      document.getElementById('loan-ops-summary').innerHTML =
+        `Restant dû : <strong>${formatEuro(restant)}</strong> • Mensualité actuelle : <strong>${formatEuro(mens)}</strong> • Durée : <strong>${duree} mois RP</strong>`;
+      document.getElementById('op-new-duree').value = duree;
+      document.getElementById('op-new-mensualite').value = mens.toFixed(2);
+      document.getElementById('op-anticipation-montant').value = '';
+    }
+
+    // Ajuster durée -> modifie mensualité
+    document.getElementById('btn-apply-duree').addEventListener('click', async () => {
+      const pretId = document.getElementById('select-active-loan').value;
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      const nouvelleDuree = Math.max(1, parseInt(document.getElementById('op-new-duree').value, 10) || 1);
+      if (!p) return;
+
+      const { error } = await verifierDbPret().from('gestion_prets').update({
+        duree_souhaitee_jours: nouvelleDuree
+      }).eq('id', p.id);
+
+      if (error) {
+        afficherAlerte('Erreur ajustement durée : ' + error.message, 'error');
+        return;
+      }
+
+      dureeRestanteParPret[p.id] = nouvelleDuree;
+      await chargerDonneesGlobales();
+      const updatedLoan = pretsCache.find(item => String(item.id) === String(p.id)) || p;
+      const nouvelleMens = getMensualitePret({ ...updatedLoan, duree_souhaitee_jours: nouvelleDuree });
+
+      afficherAlerte(`Durée ajustée à ${nouvelleDuree} mois RP. Nouvelle mensualité : ${formatEuro(nouvelleMens)}.`, 'success');
+      rendreGestionClient();
+      selectionnerPretOperation(p.id);
+    });
+
+    // Ajuster mensualité -> modifie durée
+    document.getElementById('btn-apply-mensualite').addEventListener('click', async () => {
+      const pretId = document.getElementById('select-active-loan').value;
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      const nouvelleMensualite = Math.max(0.01, parseFloat(document.getElementById('op-new-mensualite').value) || 0.01);
+      if (!p) return;
+
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const nouvelleDuree = Math.max(1, Math.ceil(restant / nouvelleMensualite));
+
+      const { error } = await verifierDbPret().from('gestion_prets').update({
+        duree_souhaitee_jours: nouvelleDuree
+      }).eq('id', p.id);
+
+      if (error) {
+        afficherAlerte('Erreur ajustement mensualité : ' + error.message, 'error');
+        return;
+      }
+
+      dureeRestanteParPret[p.id] = nouvelleDuree;
+      afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} mois RP.`, 'success');
+      await chargerDonneesGlobales();
+      rendreGestionClient();
+      selectionnerPretOperation(p.id);
+    });
+
+    // Remboursement par anticipation (Cas n°2) + génération facture
+    document.getElementById('btn-apply-anticipation').addEventListener('click', async () => {
+      const pretId = document.getElementById('select-active-loan').value;
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      const versement = Math.max(0, parseFloat(document.getElementById('op-anticipation-montant').value) || 0);
+      const impact = document.getElementById('op-anticipation-impact').value;
+      if (!p || versement <= 0) return;
+
+      const { data: numFacture, error } = await verifierDbPret().rpc(
+        'rpc_remboursement_anticipe_pret',
+        {
+          p_pret_id: p.id,
+          p_montant_rembourse: versement,
+          p_impact: impact,
+          p_numero_employe: currentStaff.numero_compte
+        }
+      );
+
+      if (error) {
+        afficherAlerte('Erreur remboursement anticipé : ' + error.message, 'error');
+        return;
+      }
+
+      delete dureeRestanteParPret[p.id];
+      afficherAlerte(
+        `Remboursement anticipé de ${formatEuro(versement)} enregistré. Facture ${numFacture} générée.`,
+        'success'
+      );
+      await chargerDonneesGlobales();
+      rendreGestionClient();
+      const pretMaj = pretsCache.find(item => String(item.id) === String(p.id));
+      if (pretMaj && pretMaj.statut === 'En cours') {
+        selectionnerPretOperation(p.id);
+      } else {
+        document.getElementById('loan-ops-controls').style.display = 'none';
+      }
+      await rendreAdministrations();
+    });
+
+    // =========================================================
+    // 3. ADMINISTRATIONS
+    // =========================================================
+    async function rendreAdministrations() {
+      const client = verifierDbPret();
+
+      const [finRes, facRes] = await Promise.all([
+        client.from('finance').select('*'),
+        client.from('facture').select('*').order('date_facture', { ascending: false })
+      ]);
+
+      const finances = finRes.data || [];
+      const factures = facRes.data || [];
+
+      const totalFinances = finances.reduce((acc, row) => acc + (parseFloat(row.montant ?? row.solde ?? 0) || 0), 0);
+      document.getElementById('admin-kpi-finance').textContent = formatEuro(totalFinances);
+      document.getElementById('admin-kpi-factures').textContent = factures.length;
+
+      document.getElementById('tbody-finance').innerHTML = finances.length ? finances.map(f => `
+        <tr>
+          <td>${f.libelle || f.type || f.description || 'Mouvement'}</td>
+          <td><strong>${formatEuro(f.montant ?? f.solde)}</strong></td>
+          <td>${formatDate(f.created_at || f.date_operation)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune donnée financière.</td></tr>';
+
+      document.getElementById('tbody-factures').innerHTML = factures.length ? factures.map(f => {
+        const ref = f.numero_facture || f.reference || f.numero_facture || 'Facture';
+        const dateStr = formatDate(f.date_facture || f.created_at);
+        const montantsDetail = [
+          f.montant_revenu !== null && f.montant_revenu !== undefined ? `Rev: ${formatEuro(f.montant_revenu)}` : null,
+          f.montant_depense !== null && f.montant_depense !== undefined ? `Dép: ${formatEuro(f.montant_depense)}` : null,
+          (f.montant_revenu === null || f.montant_revenu === undefined) &&
+          (f.montant_depense === null || f.montant_depense === undefined) &&
+          f.montant !== null && f.montant !== undefined ? formatEuro(f.montant) : null
+        ].filter(Boolean).join(' • ');
+
+        const acteursDetail = [
+          f.numero_employe_payeur ? `Payeur: ${f.numero_employe_payeur}` : null,
+          f.numero_employe_beneficiaire ? `Bénéf: ${f.numero_employe_beneficiaire}` : null,
+          !f.numero_employe_payeur && f.numero_employe ? `Emp: ${f.numero_employe}` : null,
+          f.numero_client ? `Cli: ${f.numero_client}` : null
+        ].filter(Boolean).join(' • ');
+
+        return `
+          <tr>
+            <td><strong>${ref}</strong> • ${f.motif || '-'}<br><small style="color:var(--text-muted);">${dateStr}</small></td>
+            <td><strong>${montantsDetail || '-'}</strong></td>
+            <td><small>${acteursDetail || '-'}</small></td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune facture enregistrée.</td></tr>';
+
+      const clients = utilisateursCache.filter(u => u.type_compte === 'Client');
+      document.getElementById('promote-client-select').innerHTML = clients.length
+        ? clients.map(c => `<option value="${c.id}">${c.numero_compte} — ${c.nom} ${c.prenom}</option>`).join('')
+        : '<option value="">Aucun client disponible</option>';
+
+      document.getElementById('illegal-user-select').innerHTML = utilisateursCache.map(u =>
+        `<option value="${u.id}">${u.numero_compte} — ${u.nom} ${u.prenom} (${u.type_compte} • ${u.acces_illegal})</option>`
+      ).join('');
+
+      const staffMembers = utilisateursCache.filter(u => u.type_compte === 'Staff');
+      document.getElementById('tbody-staff-list').innerHTML = staffMembers.map(s => {
+        const pretEnAttente = pretsCache.find(p => p.numero_compte === s.numero_compte && p.statut === 'En attente');
+        return `
+          <tr>
+            <td><strong>${s.numero_compte}</strong></td>
+            <td>${s.nom} ${s.prenom}</td>
+            <td>
+              <select onchange="modifierRoleStaff('${s.id}', this.value)" style="width:auto;padding:0.4rem;">
+                <option value="Employé" ${s.role_staff === 'Employé' ? 'selected' : ''}>Employé</option>
+                <option value="Directeur Adjoint / Directrice Adjointe" ${s.role_staff === 'Directeur Adjoint / Directrice Adjointe' ? 'selected' : ''}>Directeur Adjoint / Directrice Adjointe</option>
+                <option value="Directeur / Directrice" ${s.role_staff === 'Directeur / Directrice' ? 'selected' : ''}>Directeur / Directrice</option>
+              </select>
+            </td>
+            <td>${pillStatut(s.statut)}</td>
+            <td>${s.acces_illegal}</td>
+            <td class="inline-actions">
+              <button type="button" class="btn-sm btn-secondary" onclick="modifierInfosStaff('${s.id}')">Modifier infos</button>
+              <button type="button" class="btn-sm btn-success" onclick="payerSalaireStaff('${s.id}')">Payer salaire</button>
+              ${pretEnAttente ? `
+                <button type="button" class="btn-sm btn-success" onclick="changerStatutPret('${pretEnAttente.id}', 'En cours')">Accepter prêt</button>
+                <button type="button" class="btn-sm btn-danger" onclick="changerStatutPret('${pretEnAttente.id}', 'Refusé')">Refuser prêt</button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('form-promote-client').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const userId = document.getElementById('promote-client-select').value;
+      const roleStaff = document.getElementById('promote-role-select').value;
+      if (!userId) return;
+
+      const ancienClient = utilisateursCache.find(u => u.id === userId);
+      const nouveauNumeroStaff = await genererNumeroCompteUnique('Staff');
+
+      const { error } = await verifierDbPret().from('utilisateurs').update({
+        type_compte: 'Staff',
+        numero_compte: nouveauNumeroStaff,
+        role_staff: roleStaff,
+        statut: 'Ouvert'
+      }).eq('id', userId);
+
+      if (error) {
+        afficherAlerte('Erreur passage en Staff : ' + error.message, 'error');
+        return;
+      }
+
+      if (ancienClient?.numero_compte) {
+        await verifierDbPret().from('gestion_prets')
+          .update({ numero_compte: nouveauNumeroStaff })
+          .eq('numero_compte', ancienClient.numero_compte);
+      }
+
+      afficherAlerte(`Utilisateur promu Staff avec l'identifiant ${nouveauNumeroStaff}.`, 'success');
+      await chargerDonneesGlobales();
+      rendreGestionClient();
+      await rendreAdministrations();
+    });
+
+    document.getElementById('form-illegal-access').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (currentStaff.acces_illegal !== 'Autorisé') {
+        afficherAlerte('Action refusée : vous n’avez pas l’accès illégal.', 'error');
+        return;
+      }
+
+      const targetId = document.getElementById('illegal-user-select').value;
+      const newAccess = document.getElementById('illegal-status-select').value;
+      const { error } = await verifierDbPret().from('utilisateurs').update({
+        acces_illegal: newAccess
+      }).eq('id', targetId);
+
+      if (error) {
+        afficherAlerte('Erreur mise à jour accès illégal : ' + error.message, 'error');
+        return;
+      }
+
+      if (targetId === currentStaff.id) {
+        currentStaff.acces_illegal = newAccess;
+      }
+
+      afficherAlerte('Accès illégal mis à jour.', 'success');
+      await chargerDonneesGlobales();
+      await rendreAdministrations();
+    });
+
+    document.getElementById('form-recruit-staff').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nouveauNumeroStaff = await genererNumeroCompteUnique('Staff');
+
+      const { error } = await verifierDbPret().from('utilisateurs').insert([{
+        nom: document.getElementById('rec-nom').value.trim(),
+        prenom: document.getElementById('rec-prenom').value.trim(),
+        date_naissance: document.getElementById('rec-naissance').value,
+        telephone: document.getElementById('rec-telephone').value.trim(),
+        email: document.getElementById('rec-email').value.trim(),
+        numero_compte: nouveauNumeroStaff,
+        statut: 'Ouvert',
+        type_compte: 'Staff',
+        role_staff: document.getElementById('rec-role').value,
+        acces_illegal: 'Non Autorisé'
+      }]);
+
+      if (error) {
+        afficherAlerte('Erreur recrutement : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte(`Employé recruté avec l'identifiant ${nouveauNumeroStaff}.`, 'success');
+      e.target.reset();
+      await chargerDonneesGlobales();
+      await rendreAdministrations();
+    });
+
+    window.modifierRoleStaff = async function(staffId, nouveauRole) {
+      const { error } = await verifierDbPret().from('utilisateurs').update({ role_staff: nouveauRole }).eq('id', staffId);
+      if (error) {
+        afficherAlerte('Erreur rôle : ' + error.message, 'error');
+        return;
+      }
+      afficherAlerte('Rôle staff mis à jour.', 'success');
+      await chargerDonneesGlobales();
+    };
+
+    window.modifierInfosStaff = async function(staffId) {
+      const s = utilisateursCache.find(u => u.id === staffId);
+      if (!s) return;
+      const nouveauTel = prompt('Nouveau téléphone :', s.telephone || '');
+      if (nouveauTel === null) return;
+      const { error } = await verifierDbPret().from('utilisateurs').update({ telephone: nouveauTel.trim() }).eq('id', staffId);
+      if (error) {
+        afficherAlerte('Erreur modification employé : ' + error.message, 'error');
+        return;
+      }
+      afficherAlerte('Informations de l’employé mises à jour.', 'success');
+      await chargerDonneesGlobales();
+      await rendreAdministrations();
+    };
+
+    window.payerSalaireStaff = async function(staffId) {
+      const s = utilisateursCache.find(u => u.id === staffId);
+      if (!s) return;
+
+      const montantSalaire = parseFloat(
+        prompt(`Montant du salaire à verser à ${s.prenom} ${s.nom} (${s.numero_compte}) (€) :`, '2500')
+      );
+      if (!montantSalaire || montantSalaire <= 0) return;
+
+      const { data: numFactureSalaire, error } = await verifierDbPret().rpc(
+        'rpc_creer_facture_salaire',
+        {
+          p_montant: Math.abs(montantSalaire),
+          p_numero_employe_payeur: currentStaff.numero_compte,
+          p_numero_employe_beneficiaire: s.numero_compte
+        }
+      );
+
+      if (error) {
+        afficherAlerte('Erreur paiement salaire : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte(
+        `Salaire de ${formatEuro(montantSalaire)} payé. Facture ${numFactureSalaire} générée (${currentStaff.numero_compte} → ${s.numero_compte}).`,
+        'success'
+      );
+      await rendreAdministrations();
+    };
+
+    // =========================================================
+    // 4. BLANCHIMENT (accès illégal requis)
+    // =========================================================
+    async function rendreBlanchiment() {
+      const { data, error } = await verifierDbPret().from('blanchiment').select('*');
+      if (error) {
+        afficherAlerte('Erreur chargement blanchiment : ' + error.message, 'error');
+        return;
+      }
+
+      const lignes = data || [];
+      const caisse = lignes.reduce((acc, row) => acc + (parseFloat(row.montant_sale ?? row.montant ?? 0) || 0), 0);
+      const actives = lignes.filter(r => ['En attente', 'En cours'].includes(r.statut));
+
+      document.getElementById('blanchiment-caisse').textContent = formatEuro(caisse);
+      document.getElementById('blanchiment-count').textContent = actives.length;
+
+      const visibles = lignes.filter(r => ['En attente', 'En cours', 'Refusé'].includes(r.statut));
+      document.getElementById('tbody-blanchiment').innerHTML = visibles.length ? visibles.map(r => {
+        const clientNum = r.numero_compte || r.numero_client || '-';
+        const montantSale = parseFloat(r.montant_sale ?? r.montant ?? 0) || 0;
+        return `
+          <tr>
+            <td>${r.reference || r.id || 'Dossier'} (${clientNum})</td>
+            <td><strong>${formatEuro(montantSale)}</strong></td>
+            <td>${formatEuro(r.montant_blanchi ?? 0)}</td>
+            <td>${pillStatut(r.statut)}</td>
+            <td class="inline-actions">
+              ${r.statut === 'En attente' ? `
+                <button type="button" class="btn-sm btn-success" onclick="majBlanchiment('${r.id}', 'En cours')">Mettre en cours</button>
+                <button type="button" class="btn-sm btn-danger" onclick="majBlanchiment('${r.id}', 'Refusé')">Refuser</button>
+              ` : ''}
+              ${['En attente', 'En cours'].includes(r.statut) ? `
+                <button type="button" class="btn-sm btn-success" onclick="validerVirementBlanchiment('${r.id}', '${clientNum}', ${montantSale}, '${r.reference || r.id || ''}')">
+                  Virement effectué & Facturer
+                </button>
+              ` : ''}
+            </td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="5" style="color:var(--text-muted);">Aucune demande de blanchiment.</td></tr>';
+    }
+
+    window.majBlanchiment = async function(id, statut) {
+      const { error } = await verifierDbPret().from('blanchiment').update({ statut }).eq('id', id);
+      if (error) {
+        afficherAlerte('Erreur blanchiment : ' + error.message, 'error');
+        return;
+      }
+      afficherAlerte(`Demande passée à "${statut}".`, 'success');
+      await rendreBlanchiment();
+    };
+
+    window.validerVirementBlanchiment = async function(id, numeroClient, montantSale, refDossier) {
+      const commissionStr = prompt(
+        `Montant de la commission (€) sur ${formatEuro(montantSale)} (Dépense = Argent sale - commission) :`,
+        '0'
+      );
+      if (commissionStr === null) return;
+      const commission = Math.max(0, parseFloat(commissionStr) || 0);
+
+      const { data: numFacture, error } = await verifierDbPret().rpc(
+        'rpc_valider_virement_blanchiment',
+        {
+          p_blanchiment_id: id,
+          p_commission: commission,
+          p_numero_employe: currentStaff.numero_compte,
+          p_numero_client: numeroClient,
+          p_numero_dossier: refDossier || null
+        }
+      );
+
+      if (error) {
+        afficherAlerte('Erreur virement blanchiment : ' + error.message, 'error');
+        return;
+      }
+
+      const depense = Math.max(0, montantSale - commission);
+      afficherAlerte(
+        `Virement effectué. Facture ${numFacture} générée (Revenu commission : ${formatEuro(commission)} / Dépense : ${formatEuro(depense)}).`,
+        'success'
+      );
+      await rendreBlanchiment();
+      await rendreAdministrations();
+    };
+  </script>
+</body>
+</html>
