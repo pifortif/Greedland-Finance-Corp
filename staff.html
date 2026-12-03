@@ -50,11 +50,11 @@
             </div>
             <div class="form-grid-2">
               <div class="control-group">
-                <label for="my-loan-montant">Montant (€)</label>
+                <label for="my-loan-montant">Montant souhaité (€)</label>
                 <input type="number" id="my-loan-montant" required min="100" step="50">
               </div>
               <div class="control-group">
-                <label for="my-loan-duree">Durée (mois RP / jours)</label>
+                <label for="my-loan-duree">Durée souhaitée (mois RP / jours)</label>
                 <input type="number" id="my-loan-duree" required min="1" step="1">
               </div>
             </div>
@@ -85,11 +85,11 @@
         <table>
           <thead>
             <tr>
-              <th>Réf / Offre</th>
+              <th>N° Demande / Offre</th>
               <th>Montant</th>
-              <th>Total dû</th>
+              <th>Restant dû</th>
               <th>Mensualité</th>
-              <th>Durée restante</th>
+              <th>Durée</th>
               <th>Statut</th>
             </tr>
           </thead>
@@ -231,11 +231,11 @@
           <table>
             <thead>
               <tr>
-                <th>Offre</th>
+                <th>N° Demande / Offre</th>
                 <th>Montant</th>
-                <th>Reste dû</th>
+                <th>Restant dû</th>
                 <th>Mensualité</th>
-                <th>Durée (mois/j)</th>
+                <th>Durée</th>
                 <th>Statut</th>
                 <th>Décision</th>
               </tr>
@@ -254,7 +254,6 @@
         <h1>Administrations</h1>
       </div>
 
-      <!-- Finances & Factures -->
       <div class="kpi-grid">
         <div class="kpi-card">
           <small>Trésorerie / Finances</small>
@@ -300,7 +299,6 @@
         </div>
       </div>
 
-      <!-- Passer un client en Staff + Accès illégal -->
       <div class="grid-2-cols">
         <div class="action-box" style="margin-top: 0;">
           <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Promouvoir un Client en Staff (C-xxxx → S-xxxx)</h2>
@@ -345,7 +343,6 @@
         </div>
       </div>
 
-      <!-- Gestion des employés -->
       <div class="action-box">
         <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Gestion des employés & Recrutement</h2>
 
@@ -444,6 +441,9 @@
     let pretsCache = [];
     let selectedClientId = null;
 
+    // État local de durée restante par prêt (en mois RP / jours)
+    const dureeRestanteParPret = {};
+
     const alertBox = document.getElementById('alert-box');
 
     function afficherAlerte(msg, type = 'success') {
@@ -463,7 +463,19 @@
       return `<span class="status-pill status-pending">${statut || 'En attente'}</span>`;
     }
 
-    // Navigation entre sections Staff
+    function getDureePret(p) {
+      if (dureeRestanteParPret[p.id] !== undefined) {
+        return Math.max(1, parseInt(dureeRestanteParPret[p.id], 10));
+      }
+      return Math.max(1, parseInt(p.duree_souhaitee_jours ?? 1, 10));
+    }
+
+    function getMensualitePret(p) {
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const duree = getDureePret(p);
+      return restant / duree;
+    }
+
     document.querySelectorAll('.nav-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         if (btn.disabled) return;
@@ -478,7 +490,6 @@
 
     document.getElementById('btn-logout').addEventListener('click', deconnexion);
 
-    // Initialisation sécurisée
     (async () => {
       const profil = await getUtilisateurConnecte();
       if (!profil || profil.type_compte !== 'Staff' || profil.statut === 'Fermé') {
@@ -494,7 +505,6 @@
         `<strong>${currentStaff.numero_compte}</strong> • ${currentStaff.prenom} ${currentStaff.nom} (${currentStaff.role_staff || 'Staff'})` +
         (hasIllegal ? ' • <span style="color:var(--warning);font-weight:700;">Accès illégal</span>' : '');
 
-      // Accès illégal : onglet Blanchiment + bloc modification accès illégal
       const tabBlanchiment = document.getElementById('nav-tab-blanchiment');
       if (!hasIllegal) {
         tabBlanchiment.disabled = true;
@@ -522,7 +532,7 @@
       const [offresRes, usersRes, pretsRes] = await Promise.all([
         client.from('offres').select('*').order('montant_min', { ascending: true }),
         client.from('utilisateurs').select('*').order('nom', { ascending: true }),
-        client.from('gestion_prets').select('*')
+        client.from('gestion_prets').select('*').order('date_demande', { ascending: false })
       ]);
 
       offresCache = offresRes.data || [];
@@ -530,12 +540,17 @@
       pretsCache = pretsRes.data || [];
     }
 
-    function getOffreById(id) {
-      return offresCache.find(o => String(o.id) === String(id)) || offresCache[0] || {
+    function getOffreSelectionnee() {
+      const val = document.getElementById('my-loan-offre').value;
+      return offresCache.find(o => String(o.nom_offre ?? o.nom_pret ?? o.id) === String(val)) || offresCache[0] || {
         nom_pret: 'Prêt standard',
         taux_interet: 5,
         taux_assurance: 1
       };
+    }
+
+    function genererNumeroDemande() {
+      return `DEM-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
     }
 
     // =========================================================
@@ -552,11 +567,12 @@
       `;
 
       const selectOffre = document.getElementById('my-loan-offre');
-      selectOffre.innerHTML = offresCache.map(o =>
-        `<option value="${o.id}">${o.nom_pret} (Int. ${o.taux_interet}% / Ass. ${o.taux_assurance}%)</option>`
-      ).join('');
+      selectOffre.innerHTML = offresCache.map(o => {
+        const nom = o.nom_pret || o.nom_offre || 'Offre';
+        return `<option value="${nom}">${nom} (Int. ${o.taux_interet}% / Ass. ${o.taux_assurance}%)</option>`;
+      }).join('');
 
-      const mesPrets = pretsCache.filter(p => p.utilisateur_id === currentStaff.id);
+      const mesPrets = pretsCache.filter(p => p.numero_compte === currentStaff.numero_compte);
       const enCours = mesPrets.filter(p => p.statut === 'En cours');
       const enAttente = mesPrets.filter(p => p.statut === 'En attente');
 
@@ -565,29 +581,29 @@
 
       const tbody = document.getElementById('tbody-my-loans');
       const visibles = mesPrets.filter(p => p.statut === 'En cours' || p.statut === 'En attente');
-      tbody.innerHTML = visibles.length ? visibles.map(p => {
-        const offre = getOffreById(p.offre_id);
-        return `
-          <tr>
-            <td>${offre.nom_pret}</td>
-            <td>${formatEuro(p.montant_emprunte ?? p.montant)}</td>
-            <td>${formatEuro(p.reste_a_payer ?? p.montant_total_du)}</td>
-            <td>${formatEuro(p.mensualite)}</td>
-            <td>${p.duree_restante_jours ?? p.duree_jours} mois RP</td>
-            <td>${pillStatut(p.statut)}</td>
-          </tr>
-        `;
-      }).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucun prêt en cours ou demande en attente.</td></tr>';
+      tbody.innerHTML = visibles.length ? visibles.map(p => `
+        <tr>
+          <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
+          <td>${formatEuro(p.montant_souhaite)}</td>
+          <td>${formatEuro(p.restant_du ?? p.montant_total_du)}</td>
+          <td>${formatEuro(getMensualitePret(p))} / mois</td>
+          <td>${getDureePret(p)} mois RP (${p.duree_souhaitee_jours}j)</td>
+          <td>${pillStatut(p.statut)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucun prêt en cours ou demande en attente.</td></tr>';
 
       updateMyLoanPreview();
     }
 
     function updateMyLoanPreview() {
-      const offre = getOffreById(document.getElementById('my-loan-offre').value);
+      const offre = getOffreSelectionnee();
       const montant = parseFloat(document.getElementById('my-loan-montant').value) || 0;
-      const duree = parseInt(document.getElementById('my-loan-duree').value, 10) || 1;
-      const total = montant + montant * ((parseFloat(offre.taux_interet) || 0) / 100) + montant * ((parseFloat(offre.taux_assurance) || 0) / 100);
-      const mens = total / Math.max(1, duree);
+      const duree = Math.max(1, parseInt(document.getElementById('my-loan-duree').value, 10) || 1);
+      const coutPret = montant * ((parseFloat(offre.taux_interet) || 0) / 100);
+      const coutAssurance = montant * ((parseFloat(offre.taux_assurance) || 0) / 100);
+      const total = montant + coutPret + coutAssurance;
+      const mens = total / duree;
+
       document.getElementById('my-loan-preview').innerHTML =
         `Simulation : Total dû <strong>${formatEuro(total)}</strong> — Mensualité <strong>${formatEuro(mens)}</strong>`;
     }
@@ -598,22 +614,27 @@
 
     document.getElementById('form-my-loan').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const client = verifierDbPret();
-      const offre = getOffreById(document.getElementById('my-loan-offre').value);
+      const offre = getOffreSelectionnee();
       const montant = parseFloat(document.getElementById('my-loan-montant').value);
-      const duree = parseInt(document.getElementById('my-loan-duree').value, 10);
-      const total = montant + montant * ((parseFloat(offre.taux_interet) || 0) / 100) + montant * ((parseFloat(offre.taux_assurance) || 0) / 100);
-      const mens = total / duree;
+      const duree = Math.max(1, parseInt(document.getElementById('my-loan-duree').value, 10));
+      const tauxInteret = parseFloat(offre.taux_interet) || 0;
+      const tauxAssurance = parseFloat(offre.taux_assurance) || 0;
+      const coutPret = montant * (tauxInteret / 100);
+      const coutAssurance = montant * (tauxAssurance / 100);
+      const totalDu = montant + coutPret + coutAssurance;
 
-      const { error } = await client.from('gestion_prets').insert([{
-        utilisateur_id: currentStaff.id,
-        offre_id: offre.id ?? null,
-        montant_emprunte: montant,
-        montant_total_du: total,
-        reste_a_payer: total,
-        mensualite: mens,
-        duree_jours: duree,
-        duree_restante_jours: duree,
+      const { error } = await verifierDbPret().from('gestion_prets').insert([{
+        numero_demande: genererNumeroDemande(),
+        numero_compte: currentStaff.numero_compte,
+        nom_offre: offre.nom_pret || offre.nom_offre || 'Prêt',
+        montant_souhaite: montant,
+        duree_souhaitee_jours: duree,
+        taux_interet: tauxInteret,
+        taux_assurance: tauxAssurance,
+        montant_total_du: totalDu,
+        cout_pret: coutPret,
+        cout_assurance: coutAssurance,
+        restant_du: totalDu,
         statut: 'En attente'
       }]);
 
@@ -661,9 +682,8 @@
     }
 
     window.validerOuvertureClient = async function(userId) {
-      const client = verifierDbPret();
       const nouveauNumero = await genererNumeroCompteUnique('Client');
-      const { error } = await client
+      const { error } = await verifierDbPret()
         .from('utilisateurs')
         .update({ numero_compte: nouveauNumero, statut: 'Ouvert' })
         .eq('id', userId);
@@ -700,20 +720,19 @@
       document.getElementById('cli-email').value = u.email || '';
       document.getElementById('cli-statut').value = u.statut || 'En attente';
 
-      const pretsClient = pretsCache.filter(p => p.utilisateur_id === userId);
+      const pretsClient = pretsCache.filter(p => p.numero_compte === u.numero_compte);
       const tbodyLoans = document.getElementById('tbody-client-loans');
       tbodyLoans.innerHTML = pretsClient.length ? pretsClient.map(p => {
-        const offre = getOffreById(p.offre_id);
-        const reste = parseFloat(p.reste_a_payer ?? p.montant_total_du ?? 0);
-        const mens = parseFloat(p.mensualite ?? 0);
-        const duree = parseInt(p.duree_restante_jours ?? p.duree_jours ?? 1, 10);
+        const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+        const mens = getMensualitePret(p);
+        const duree = getDureePret(p);
         return `
           <tr>
-            <td>${offre.nom_pret}</td>
-            <td>${formatEuro(p.montant_emprunte ?? p.montant)}</td>
-            <td>${formatEuro(reste)}</td>
-            <td>${formatEuro(mens)}</td>
-            <td>${duree}</td>
+            <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
+            <td>${formatEuro(p.montant_souhaite)}</td>
+            <td>${formatEuro(restant)}</td>
+            <td>${formatEuro(mens)} / mois</td>
+            <td>${duree} mois RP</td>
             <td>${pillStatut(p.statut)}</td>
             <td class="inline-actions">
               ${p.statut === 'En attente' ? `
@@ -731,7 +750,7 @@
       const actifs = pretsClient.filter(p => p.statut === 'En cours');
       const selActive = document.getElementById('select-active-loan');
       selActive.innerHTML = '<option value="">-- Choisir un prêt en cours --</option>' +
-        actifs.map(p => `<option value="${p.id}">${getOffreById(p.offre_id).nom_pret} — Reste ${formatEuro(p.reste_a_payer ?? p.montant_total_du)}</option>`).join('');
+        actifs.map(p => `<option value="${p.id}">${p.numero_demande || p.nom_offre} — Restant dû ${formatEuro(p.restant_du ?? p.montant_total_du)}</option>`).join('');
 
       document.getElementById('loan-ops-controls').style.display = 'none';
     }
@@ -739,9 +758,8 @@
     document.getElementById('form-edit-client').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!selectedClientId) return;
-      const client = verifierDbPret();
 
-      const { error } = await client.from('utilisateurs').update({
+      const { error } = await verifierDbPret().from('utilisateurs').update({
         nom: document.getElementById('cli-nom').value.trim(),
         prenom: document.getElementById('cli-prenom').value.trim(),
         date_naissance: document.getElementById('cli-naissance').value,
@@ -761,8 +779,16 @@
     });
 
     window.changerStatutPret = async function(pretId, nouveauStatut) {
-      const client = verifierDbPret();
-      const { error } = await client.from('gestion_prets').update({ statut: nouveauStatut }).eq('id', pretId);
+      const p = pretsCache.find(item => String(item.id) === String(pretId));
+      const payload = { statut: nouveauStatut };
+      if (nouveauStatut === 'En cours' && p && (p.restant_du === null || p.restant_du === undefined)) {
+        payload.restant_du = p.montant_total_du;
+      }
+      if (nouveauStatut === 'Terminé') {
+        payload.restant_du = 0;
+      }
+
+      const { error } = await verifierDbPret().from('gestion_prets').update(payload).eq('id', pretId);
       if (error) {
         afficherAlerte('Erreur mise à jour prêt : ' + error.message, 'error');
         return;
@@ -771,6 +797,7 @@
       await chargerDonneesGlobales();
       rendreMonCompte();
       rendreGestionClient();
+      await rendreAdministrations();
     };
 
     window.selectionnerPretOperation = function(pretId) {
@@ -790,12 +817,12 @@
         return;
       }
       box.style.display = 'block';
-      const reste = parseFloat(p.reste_a_payer ?? p.montant_total_du ?? 0);
-      const mens = parseFloat(p.mensualite ?? 0);
-      const duree = parseInt(p.duree_restante_jours ?? p.duree_jours ?? 1, 10);
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const mens = getMensualitePret(p);
+      const duree = getDureePret(p);
 
       document.getElementById('loan-ops-summary').innerHTML =
-        `Reste dû : <strong>${formatEuro(reste)}</strong> • Mensualité actuelle : <strong>${formatEuro(mens)}</strong> • Durée restante : <strong>${duree} mois RP</strong>`;
+        `Restant dû : <strong>${formatEuro(restant)}</strong> • Mensualité actuelle : <strong>${formatEuro(mens)}</strong> • Durée : <strong>${duree} mois RP</strong>`;
       document.getElementById('op-new-duree').value = duree;
       document.getElementById('op-new-mensualite').value = mens.toFixed(2);
       document.getElementById('op-anticipation-montant').value = '';
@@ -808,21 +835,21 @@
       const nouvelleDuree = Math.max(1, parseInt(document.getElementById('op-new-duree').value, 10) || 1);
       if (!p) return;
 
-      const reste = parseFloat(p.reste_a_payer ?? p.montant_total_du ?? 0);
-      const nouvelleMensualite = reste / nouvelleDuree;
-
       const { error } = await verifierDbPret().from('gestion_prets').update({
-        duree_restante_jours: nouvelleDuree,
-        duree_jours: nouvelleDuree,
-        mensualite: nouvelleMensualite
+        duree_souhaitee_jours: nouvelleDuree
       }).eq('id', p.id);
 
       if (error) {
         afficherAlerte('Erreur ajustement durée : ' + error.message, 'error');
         return;
       }
-      afficherAlerte(`Durée ajustée à ${nouvelleDuree} mois RP. Nouvelle mensualité : ${formatEuro(nouvelleMensualite)}.`, 'success');
+
+      dureeRestanteParPret[p.id] = nouvelleDuree;
       await chargerDonneesGlobales();
+      const updatedLoan = pretsCache.find(item => String(item.id) === String(p.id)) || p;
+      const nouvelleMens = getMensualitePret({ ...updatedLoan, duree_souhaitee_jours: nouvelleDuree });
+
+      afficherAlerte(`Durée ajustée à ${nouvelleDuree} mois RP. Nouvelle mensualité : ${formatEuro(nouvelleMens)}.`, 'success');
       rendreGestionClient();
       selectionnerPretOperation(p.id);
     });
@@ -834,19 +861,19 @@
       const nouvelleMensualite = Math.max(0.01, parseFloat(document.getElementById('op-new-mensualite').value) || 0.01);
       if (!p) return;
 
-      const reste = parseFloat(p.reste_a_payer ?? p.montant_total_du ?? 0);
-      const nouvelleDuree = Math.max(1, Math.ceil(reste / nouvelleMensualite));
+      const restant = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const nouvelleDuree = Math.max(1, Math.ceil(restant / nouvelleMensualite));
 
       const { error } = await verifierDbPret().from('gestion_prets').update({
-        mensualite: nouvelleMensualite,
-        duree_restante_jours: nouvelleDuree,
-        duree_jours: nouvelleDuree
+        duree_souhaitee_jours: nouvelleDuree
       }).eq('id', p.id);
 
       if (error) {
         afficherAlerte('Erreur ajustement mensualité : ' + error.message, 'error');
         return;
       }
+
+      dureeRestanteParPret[p.id] = nouvelleDuree;
       afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} mois RP.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
@@ -861,21 +888,20 @@
       const impact = document.getElementById('op-anticipation-impact').value;
       if (!p || versement <= 0) return;
 
-      const resteActuel = parseFloat(p.reste_a_payer ?? p.montant_total_du ?? 0);
-      const nouveauReste = Math.max(0, resteActuel - versement);
-      const dureeActuelle = Math.max(1, parseInt(p.duree_restante_jours ?? p.duree_jours ?? 1, 10));
-      const mensActuelle = Math.max(0.01, parseFloat(p.mensualite ?? 1));
+      const restantActuel = parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+      const nouveauRestant = Math.max(0, restantActuel - versement);
+      const dureeActuelle = getDureePret(p);
+      const mensActuelle = Math.max(0.01, getMensualitePret(p));
 
-      let payload = { reste_a_payer: nouveauReste };
-      if (nouveauReste === 0) {
+      let payload = { restant_du: nouveauRestant };
+      let nouvelleDuree = dureeActuelle;
+
+      if (nouveauRestant === 0) {
         payload.statut = 'Terminé';
-        payload.mensualite = 0;
-        payload.duree_restante_jours = 0;
-      } else if (impact === 'mensualite') {
-        payload.mensualite = nouveauReste / dureeActuelle;
-      } else {
-        payload.duree_restante_jours = Math.max(1, Math.ceil(nouveauReste / mensActuelle));
-        payload.duree_jours = payload.duree_restante_jours;
+        nouvelleDuree = 0;
+      } else if (impact === 'duree') {
+        nouvelleDuree = Math.max(1, Math.ceil(nouveauRestant / mensActuelle));
+        payload.duree_souhaitee_jours = nouvelleDuree;
       }
 
       const { error } = await verifierDbPret().from('gestion_prets').update(payload).eq('id', p.id);
@@ -884,10 +910,16 @@
         return;
       }
 
+      if (nouveauRestant > 0) {
+        dureeRestanteParPret[p.id] = nouvelleDuree;
+      } else {
+        delete dureeRestanteParPret[p.id];
+      }
+
       afficherAlerte(`Remboursement anticipé de ${formatEuro(versement)} enregistré.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
-      if (nouveauReste > 0) selectionnerPretOperation(p.id);
+      if (nouveauRestant > 0) selectionnerPretOperation(p.id);
     });
 
     // =========================================================
@@ -924,21 +956,18 @@
         </tr>
       `).join('') : '<tr><td colspan="3" style="color:var(--text-muted);">Aucune facture enregistrée.</td></tr>';
 
-      // Liste clients promotionnables en Staff
       const clients = utilisateursCache.filter(u => u.type_compte === 'Client');
       document.getElementById('promote-client-select').innerHTML = clients.length
         ? clients.map(c => `<option value="${c.id}">${c.numero_compte} — ${c.nom} ${c.prenom}</option>`).join('')
         : '<option value="">Aucun client disponible</option>';
 
-      // Liste utilisateurs pour accès illégal
       document.getElementById('illegal-user-select').innerHTML = utilisateursCache.map(u =>
         `<option value="${u.id}">${u.numero_compte} — ${u.nom} ${u.prenom} (${u.type_compte} • ${u.acces_illegal})</option>`
       ).join('');
 
-      // Liste employés Staff
       const staffMembers = utilisateursCache.filter(u => u.type_compte === 'Staff');
       document.getElementById('tbody-staff-list').innerHTML = staffMembers.map(s => {
-        const pretEnAttente = pretsCache.find(p => p.utilisateur_id === s.id && p.statut === 'En attente');
+        const pretEnAttente = pretsCache.find(p => p.numero_compte === s.numero_compte && p.statut === 'En attente');
         return `
           <tr>
             <td><strong>${s.numero_compte}</strong></td>
@@ -965,14 +994,15 @@
       }).join('');
     }
 
-    // Promotion Client -> Staff (C-xxxx => S-xxxx)
     document.getElementById('form-promote-client').addEventListener('submit', async (e) => {
       e.preventDefault();
       const userId = document.getElementById('promote-client-select').value;
       const roleStaff = document.getElementById('promote-role-select').value;
       if (!userId) return;
 
+      const ancienClient = utilisateursCache.find(u => u.id === userId);
       const nouveauNumeroStaff = await genererNumeroCompteUnique('Staff');
+
       const { error } = await verifierDbPret().from('utilisateurs').update({
         type_compte: 'Staff',
         numero_compte: nouveauNumeroStaff,
@@ -985,13 +1015,18 @@
         return;
       }
 
+      if (ancienClient?.numero_compte) {
+        await verifierDbPret().from('gestion_prets')
+          .update({ numero_compte: nouveauNumeroStaff })
+          .eq('numero_compte', ancienClient.numero_compte);
+      }
+
       afficherAlerte(`Utilisateur promu Staff avec l'identifiant ${nouveauNumeroStaff}.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
       await rendreAdministrations();
     });
 
-    // Mise à jour accès illégal (uniquement si l'employé connecté a acces_illegal === 'Autorisé')
     document.getElementById('form-illegal-access').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (currentStaff.acces_illegal !== 'Autorisé') {
@@ -1019,7 +1054,6 @@
       await rendreAdministrations();
     });
 
-    // Recrutement nouvel employé (S-xxxx)
     document.getElementById('form-recruit-staff').addEventListener('submit', async (e) => {
       e.preventDefault();
       const nouveauNumeroStaff = await genererNumeroCompteUnique('Staff');
