@@ -12,7 +12,7 @@
     <div class="logo">GREEDLAND <span>PORTAL</span></div>
     <div>
       <span id="user-badge" style="margin-right: 1rem; font-size: 0.9rem; color: var(--gold);"></span>
-      <button class="btn-sm btn-outline" onclick="logout()">Déconnexion</button>
+      <button type="button" class="btn-sm btn-outline" onclick="logout()">Déconnexion</button>
     </div>
   </header>
 
@@ -28,10 +28,10 @@
     <!-- Interface principale une fois validé -->
     <div id="main-app" class="hidden">
       <div class="tabs" id="nav-tabs">
-        <button class="tab-btn active" onclick="showSection('sec-client')">Mes Prêts & Demandes</button>
-        <button class="tab-btn hidden" id="tab-staff" onclick="showSection('sec-staff')">Gestion Clients & Prêts</button>
-        <button class="tab-btn hidden" id="tab-vip" onclick="showSection('sec-vip')" style="border-color: #ef4444; color: #fca5a5;">Gestion d'Actifs Privés</button>
-        <button class="tab-btn hidden" id="tab-admin" onclick="showSection('sec-admin')">Direction & Administration</button>
+        <button type="button" class="tab-btn active" onclick="showSection('sec-client')">Mes Prêts & Demandes</button>
+        <button type="button" class="tab-btn hidden" id="tab-staff" onclick="showSection('sec-staff')">Gestion Clients & Prêts</button>
+        <button type="button" class="tab-btn hidden" id="tab-vip" onclick="showSection('sec-vip')" style="border-color: #ef4444; color: #fca5a5;">Gestion d'Actifs Privés</button>
+        <button type="button" class="tab-btn hidden" id="tab-admin" onclick="showSection('sec-admin')">Direction & Administration</button>
       </div>
 
       <!-- SECTION 1 : ESPACE CLIENT -->
@@ -78,7 +78,6 @@
 
       <!-- SECTION 2 : ESPACE EMPLOYÉ & STAFF -->
       <div id="sec-staff" class="app-section hidden">
-        <!-- 1. Approbation des comptes clients -->
         <div class="card">
           <h2>1. Comptes clients en attente d'approbation</h2>
           <div style="overflow-x: auto;">
@@ -89,7 +88,6 @@
           </div>
         </div>
 
-        <!-- 2. Consultation Dossier Client complet (Identité + Finances + Anticipation) -->
         <div class="card">
           <h2>2. Consulter un Dossier Client (Identité & Finances)</h2>
           <label>Rechercher / Sélectionner le numéro client (C-xxxx)</label>
@@ -98,10 +96,8 @@
           </select>
 
           <div id="client-dossier-panel" class="hidden" style="margin-top: 1.5rem;">
-            <!-- Fiche Identité -->
             </div>
 
-            <!-- Demandes en attente de ce client -->
             <h3>Demandes de prêts en attente</h3>
             <div style="overflow-x: auto; margin-bottom: 1.5rem;">
               <table>
@@ -110,7 +106,6 @@
               </table>
             </div>
 
-            <!-- Prêts en cours de ce client -->
             <h3>Prêts en cours</h3>
             <div style="overflow-x: auto; margin-bottom: 1.5rem;">
               <table>
@@ -119,7 +114,6 @@
               </table>
             </div>
 
-            <!-- Remboursement par anticipation pour ce client -->
             <div style="background: var(--bg); padding: 1rem; border-radius: 8px; border: 1px solid var(--border);">
               <h3 style="color: var(--gold);">Effectuer un remboursement par anticipation</h3>
               <form id="form-early-repay" class="grid-2">
@@ -137,7 +131,6 @@
           </div>
         </div>
 
-        <!-- 3. Suivi global des échéances quotidiennes -->
         <div class="card">
           <h2>3. Tous les prêts en cours (Validation journalière)</h2>
           <div style="overflow-x: auto;">
@@ -214,3 +207,65 @@
             <form id="form-update-commission">
               <label>Taux de commission blanchiment (%)</label>
               <input type="number" id="admin-comm-rate" step="0.5" required>
+              <button type="submit">Mettre à jour la commission</button>
+            </form>
+            <hr style="border-color: var(--border); margin: 1.5rem 0;">
+            <h3>Modifier le rôle d'un membre</h3>
+            <form id="form-update-role">
+               <label>Sélectionner le joueur</label>
+              <select id="admin-user-select"></select>
+              <label>Nouveau rôle</label>
+              <select id="admin-role-select">
+                <option value="Client_Legal">Client Légal (C-xxxx)</option>
+                <option value="Client_VIP">Client VIP - Accès Blanchiment (C-xxxx)</option>
+                <option value="Employe_Standard">Employé Standard (E-xxxx)</option>
+                <option value="Associe_Illegal">Associé Illégal (E-xxxx)</option>
+                <option value="Patron">Patron (D-xxxx)</option>
+              </select>
+              <button type="submit">Appliquer le rôle</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Gestion des Employés & Direction</h2>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr><th>Matricule</th><th>Nom & Prénom RP</th><th>Naissance</th><th>Téléphone</th><th>Mail RP</th><th>Rôle</th><th>Action</th></tr>
+              </thead>
+              <tbody id="admin-staff-directory"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Créer un nouveau type de prêt</h2>
+            <form id="form-create-type">
+              <label>Nom de la formule</label>
+              <input type="text" id="type-nom" required>
+              <label>Taux d'intérêt (%)</label>
+              <input type="number" id="type-taux" step="0.1" required>
+              <label>Durée max (jours réels / mois RP)</label>
+              <input type="number" id="type-duree" value="45" required>
+              <label>Montant maximum ($)</label>
+              <input type="number" id="type-max" value="500000" required>
+              <button type="submit">Ajouter au catalogue</button>
+            </form>
+          </div>
+          <div class="card">
+            <h2>Catalogue des types de prêts actifs</h2>
+            <table>
+              <thead><tr><th>Formule</th><th>Taux</th><th>Durée Max</th><th>Plafond</th><th>Action</th></tr></thead>
+              <tbody id="admin-types-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=9"></script>
+</body>
+</html>
