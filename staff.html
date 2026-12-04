@@ -194,7 +194,7 @@
 
               <!-- 1. Ajustement durée -> modifie mensualité -->
               <div class="control-group">
-                <label for="op-new-duree">Ajuster la durée  → modifie mensualité</label>
+                <label for="op-new-duree">Ajuster la durée → modifie mensualité</label>
                 <div class="inline-actions">
                   <input type="number" id="op-new-duree" min="1" step="1" style="flex: 1;">
                   <button type="button" class="btn-secondary" id="btn-apply-duree">Appliquer durée</button>
@@ -298,12 +298,12 @@
             </div>
 
             <div class="control-group">
-              <label for="offre-duree-min">Durée minimale </label>
+              <label for="offre-duree-min">Durée minimale</label>
               <input type="number" id="offre-duree-min" required min="1" step="1" value="1">
             </div>
 
             <div class="control-group">
-              <label for="offre-duree-max">Durée maximale </label>
+              <label for="offre-duree-max">Durée maximale</label>
               <input type="number" id="offre-duree-max" required min="1" step="1" value="30">
             </div>
           </div>
@@ -338,148 +338,246 @@
         <h1>Administrations</h1>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <small>Solde du compte</small>
-          <strong id="admin-kpi-finance">0,00 €</strong>
-        </div>
-        <div class="kpi-card">
-          <small>Total Factures</small>
-          <strong id="admin-kpi-factures">0</strong>
-        </div>
-      </div>
-
-      <div class="grid-2-cols">
-        <div class="action-box" style="margin-top: 0;">
-          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Finances de l'entreprise</h2>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>Comptes</th>
-                  <th id="th-finance-sale">Argent sale</th>
-                  <th>Mis à jour</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-finance"></tbody>
-            </table>
+      <div id="admin-overview-wrapper">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <small>Solde du compte</small>
+            <strong id="admin-kpi-finance">0,00 €</strong>
+          </div>
+          <div class="kpi-card">
+            <small>Total Factures</small>
+            <strong id="admin-kpi-factures">0</strong>
           </div>
         </div>
 
-        <div class="action-box" style="margin-top: 0;">
-          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Factures</h2>
-          <div class="table-responsive">
-            <table>
-              <thead>
-                <tr>
-                  <th>N° / Motifs</th>
-                  <th>Montant</th>
-                  <th>Intervenant</th>
-                  <th>Bénéficiaire</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-factures"></tbody>
-            </table>
+        <div class="grid-2-cols">
+          <div class="action-box" style="margin-top: 0;">
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Finances de l'entreprise</h2>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Comptes</th>
+                    <th id="th-finance-sale">Argent sale</th>
+                    <th>Mis à jour</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-finance"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="action-box" style="margin-top: 0;">
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Factures</h2>
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>N° / Motifs</th>
+                    <th>Montant</th>
+                    <th>Intervenant</th>
+                    <th>Bénéficiaire</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-factures"></tbody>
+              </table>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="grid-2-cols" id="admin-row-promotion-illegal">
-        <div class="action-box" style="margin-top: 0;">
-          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Promouvoir un Client en Staff (C-xxxx → S-xxxx)</h2>
-          <form id="form-promote-client">
+        <div class="grid-2-cols" id="admin-row-promotion-illegal">
+          <div class="action-box" style="margin-top: 0;">
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Promouvoir un Client en Staff (C-xxxx → S-xxxx)</h2>
+            <form id="form-promote-client">
+              <div class="control-group">
+                <label for="promote-client-select">Client à passer en Staff</label>
+                <select id="promote-client-select" required></select>
+              </div>
+              <div class="control-group">
+                <label for="promote-role-select">Rôle Staff attribué</label>
+                <select id="promote-role-select" required>
+                  <option value="Employé">Employé</option>
+                  <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
+                  <option value="Directeur / Directrice">Directeur / Directrice</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary" style="width: 100%;">Passer en Staff et générer S-xxxx</button>
+            </form>
+          </div>
+
+          <div class="action-box" style="margin-top: 0; display: none;" id="box-illegal-access">
+            <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Gestion de l'accès illégal</h2>
+            <p id="illegal-access-notice" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+              Réservé aux membres disposant de l'accès illégal autorisé.
+            </p>
+            <form id="form-illegal-access">
+              <div class="control-group">
+                <label for="illegal-user-select">Utilisateur (Employé ou Client)</label>
+                <select id="illegal-user-select" required></select>
+              </div>
+              <div class="control-group">
+                <label for="illegal-status-select">Accès illégal</label>
+                <select id="illegal-status-select">
+                  <option value="Non Autorisé">Non Autorisé</option>
+                  <option value="Autorisé">Autorisé</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-warn btn-sm" style="width: 100%; min-height: 44px;" id="btn-save-illegal">
+                Mettre à jour l'accès illégal
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="action-box">
+          <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Gestion des employés & Recrutement</h2>
+
+          <form id="form-recruit-staff" class="form-grid-2" style="margin-bottom: 1.5rem;">
             <div class="control-group">
-              <label for="promote-client-select">Client à passer en Staff</label>
-              <select id="promote-client-select" required></select>
+              <label for="rec-nom">Nom (Recrutement)</label>
+              <input type="text" id="rec-nom" required placeholder="Nom">
             </div>
             <div class="control-group">
-              <label for="promote-role-select">Rôle Staff attribué</label>
-              <select id="promote-role-select" required>
+              <label for="rec-prenom">Prénom</label>
+              <input type="text" id="rec-prenom" required placeholder="Prénom">
+            </div>
+            <div class="control-group">
+              <label for="rec-naissance">Date de naissance</label>
+              <input type="date" id="rec-naissance" required>
+            </div>
+            <div class="control-group">
+              <label for="rec-telephone">Téléphone</label>
+              <input type="tel" id="rec-telephone" required placeholder="06 00 00 00 00">
+            </div>
+            <div class="control-group">
+              <label for="rec-email">E-mail</label>
+              <input type="email" id="rec-email" required placeholder="staff@greedland.fr">
+            </div>
+            <div class="control-group">
+              <label for="rec-role">Rôle Staff</label>
+              <select id="rec-role">
                 <option value="Employé">Employé</option>
                 <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
                 <option value="Directeur / Directrice">Directeur / Directrice</option>
               </select>
             </div>
-            <button type="submit" class="btn-primary" style="width: 100%;">Passer en Staff et générer S-xxxx</button>
+            <div class="control-group" style="grid-column: 1 / -1; margin-bottom: 0;">
+              <button type="submit" class="btn-primary" style="width: 100%;">Recruter un nouvel employé (S-xxxx)</button>
+            </div>
           </form>
+
+          <!-- Sélection d'un employé par menu déroulant (toujours visible en mode normal) -->
+          <div class="control-group" style="margin-bottom: 1.2rem;">
+            <label for="select-staff-compte">Sélectionner un employé pour afficher / modifier ses informations</label>
+            <select id="select-staff-compte">
+              <option value="">-- Choisir un employé (S-xxxx) --</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>N° Compte</th>
+                  <th>Nom & Prénom</th>
+                  <th>Rôle</th>
+                  <th>Statut</th>
+                  <th id="th-staff-illegal">Accès illégal</th>
+                  <th>Actions Staff</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-staff-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fiche détaillée & édition complète de l'employé sélectionné -->
+      <div id="staff-detail-panel" class="action-box" style="display: none; margin-top: 1.2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <h2 id="staff-detail-title" style="font-size: 1.2rem; margin: 0;">Fiche complète de l'employé</h2>
+          <button type="button" class="btn-secondary btn-sm" id="btn-back-admin-list" style="display: none;">← Retour à l'administration</button>
         </div>
 
-        <div class="action-box" style="margin-top: 0; display: none;" id="box-illegal-access">
-          <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Gestion de l'accès illégal</h2>
-          <p id="illegal-access-notice" style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
-            Réservé aux membres disposant de l'accès illégal autorisé.
-          </p>
-          <form id="form-illegal-access">
+        <div class="control-group" id="staff-detail-switcher-group">
+          <label for="select-staff-detail-switcher">Changer d'employé</label>
+          <select id="select-staff-detail-switcher">
+            <option value="">-- Choisir un employé (S-xxxx) --</option>
+          </select>
+        </div>
+
+        <div class="profile-summary-grid" id="staff-summary-box" style="margin-bottom: 1.2rem;"></div>
+
+        <form id="form-edit-staff-full">
+          <input type="hidden" id="edit-staff-id">
+
+          <div class="form-grid-2">
             <div class="control-group">
-              <label for="illegal-user-select">Utilisateur (Employé ou Client)</label>
-              <select id="illegal-user-select" required></select>
+              <label for="stf-numero">Numéro de compte</label>
+              <input type="text" id="stf-numero" required>
             </div>
             <div class="control-group">
-              <label for="illegal-status-select">Accès illégal</label>
-              <select id="illegal-status-select">
+              <label for="stf-statut">Statut du compte</label>
+              <select id="stf-statut">
+                <option value="En attente">En attente</option>
+                <option value="Ouvert">Ouvert</option>
+                <option value="Fermé">Fermé</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="stf-nom">Nom</label>
+              <input type="text" id="stf-nom" required>
+            </div>
+            <div class="control-group">
+              <label for="stf-prenom">Prénom</label>
+              <input type="text" id="stf-prenom" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="stf-naissance">Date de naissance</label>
+              <input type="date" id="stf-naissance" required>
+            </div>
+            <div class="control-group">
+              <label for="stf-telephone">Téléphone</label>
+              <input type="tel" id="stf-telephone" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="stf-email">E-mail</label>
+              <input type="email" id="stf-email" required>
+            </div>
+            <div class="control-group">
+              <label for="stf-role">Rôle Staff</label>
+              <select id="stf-role">
+                <option value="Employé">Employé</option>
+                <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
+                <option value="Directeur / Directrice">Directeur / Directrice</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2" id="stf-illegal-row" style="display: none;">
+            <div class="control-group">
+              <label for="stf-acces-illegal">Accès illégal</label>
+              <select id="stf-acces-illegal">
                 <option value="Non Autorisé">Non Autorisé</option>
                 <option value="Autorisé">Autorisé</option>
               </select>
             </div>
-            <button type="submit" class="btn-warn btn-sm" style="width: 100%; min-height: 44px;" id="btn-save-illegal">
-              Mettre à jour l'accès illégal
-            </button>
-          </form>
-        </div>
-      </div>
+          </div>
 
-      <div class="action-box">
-        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Gestion des employés & Recrutement</h2>
-
-        <form id="form-recruit-staff" class="form-grid-2" style="margin-bottom: 1.5rem;">
-          <div class="control-group">
-            <label for="rec-nom">Nom (Recrutement)</label>
-            <input type="text" id="rec-nom" required placeholder="Nom">
-          </div>
-          <div class="control-group">
-            <label for="rec-prenom">Prénom</label>
-            <input type="text" id="rec-prenom" required placeholder="Prénom">
-          </div>
-          <div class="control-group">
-            <label for="rec-naissance">Date de naissance</label>
-            <input type="date" id="rec-naissance" required>
-          </div>
-          <div class="control-group">
-            <label for="rec-telephone">Téléphone</label>
-            <input type="tel" id="rec-telephone" required placeholder="06 00 00 00 00">
-          </div>
-          <div class="control-group">
-            <label for="rec-email">E-mail</label>
-            <input type="email" id="rec-email" required placeholder="staff@greedland.fr">
-          </div>
-          <div class="control-group">
-            <label for="rec-role">Rôle Staff</label>
-            <select id="rec-role">
-              <option value="Employé">Employé</option>
-              <option value="Directeur Adjoint / Directrice Adjointe">Directeur Adjoint / Directrice Adjointe</option>
-              <option value="Directeur / Directrice">Directeur / Directrice</option>
-            </select>
-          </div>
-          <div class="control-group" style="grid-column: 1 / -1; margin-bottom: 0;">
-            <button type="submit" class="btn-primary" style="width: 100%;">Recruter un nouvel employé (S-xxxx)</button>
+          <div class="inline-actions" style="margin-top: 0.5rem;">
+            <button type="submit" class="btn-primary">Enregistrer toutes les modifications</button>
+            <button type="button" class="btn-secondary" id="btn-close-staff-panel">Fermer la fiche</button>
           </div>
         </form>
-
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th>N° Compte</th>
-                <th>Nom & Prénom</th>
-                <th>Rôle</th>
-                <th>Statut</th>
-                <th id="th-staff-illegal">Accès illégal</th>
-                <th>Actions Staff</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-staff-list"></tbody>
-          </table>
-        </div>
       </div>
     </section>
 
@@ -526,8 +624,10 @@
     let utilisateursCache = [];
     let pretsCache = [];
     let selectedClientId = null;
+    let selectedStaffId = null;
+    let staffFocusMode = false;
 
-    // État local de durée restante par prêt (
+    // État local de durée restante par prêt
     const dureeRestanteParPret = {};
 
     const alertBox = document.getElementById('alert-box');
@@ -591,6 +691,7 @@
       const boxIllegal = document.getElementById('box-illegal-access');
       const thFinanceSale = document.getElementById('th-finance-sale');
       const thStaffIllegal = document.getElementById('th-staff-illegal');
+      const stfIllegalRow = document.getElementById('stf-illegal-row');
 
       if (!hasIllegal) {
         tabBlanchiment.style.display = 'none';
@@ -599,12 +700,14 @@
         boxIllegal.style.display = 'none';
         if (thFinanceSale) thFinanceSale.style.display = 'none';
         if (thStaffIllegal) thStaffIllegal.style.display = 'none';
+        if (stfIllegalRow) stfIllegalRow.style.display = 'none';
       } else {
         tabBlanchiment.style.display = '';
         tabBlanchiment.disabled = false;
         boxIllegal.style.display = '';
         if (thFinanceSale) thFinanceSale.style.display = '';
         if (thStaffIllegal) thStaffIllegal.style.display = '';
+        if (stfIllegalRow) stfIllegalRow.style.display = '';
       }
     }
 
@@ -620,6 +723,9 @@
         });
         if (target === 'gestion-prets') {
           rendreGestionPrets();
+        }
+        if (target === 'administrations' && staffFocusMode) {
+          quitterModeFocusEmploye();
         }
       });
     });
@@ -721,8 +827,8 @@
           <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
           <td>${formatEuro(p.montant_souhaite)}</td>
           <td>${formatEuro(p.restant_du ?? p.montant_total_du)}</td>
-          <td>${formatEuro(getMensualitePret(p))} / Jour </td>
-          <td>${getDureePret(p)} Jour (${p.duree_souhaitee_jours}j)</td>
+          <td>${formatEuro(getMensualitePret(p))} / Jours</td>
+          <td>${getDureePret(p)}  (${p.duree_souhaitee_jours}j)</td>
           <td>${pillStatut(p.statut)}</td>
         </tr>
       `).join('') : '<tr><td colspan="6" style="color:var(--text-muted);">Aucun prêt en cours ou demande en attente.</td></tr>';
@@ -866,8 +972,8 @@
             <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
             <td>${formatEuro(p.montant_souhaite)}</td>
             <td>${formatEuro(restant)}</td>
-            <td>${formatEuro(mens)} / Jour </td>
-            <td>${duree}</td>
+            <td>${formatEuro(mens)} / Jours</td>
+            <td>${duree} </td>
             <td>${pillStatut(p.statut)}</td>
             <td class="inline-actions">
               ${p.statut === 'En attente' ? `
@@ -1048,7 +1154,7 @@
       }
 
       dureeRestanteParPret[p.id] = nouvelleDuree;
-      afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree} jours.`, 'success');
+      afficherAlerte(`Mensualité ajustée à ${formatEuro(nouvelleMensualite)}. Nouvelle durée : ${nouvelleDuree}.`, 'success');
       await chargerDonneesGlobales();
       rendreGestionClient();
       selectionnerPretOperation(p.id);
@@ -1236,8 +1342,181 @@
     });
 
     // =========================================================
-    // 4. ADMINISTRATIONS
+    // 4. ADMINISTRATIONS & FICHE EMPLOYÉ
     // =========================================================
+    function remplirSelectsEmployes() {
+      const staffMembers = utilisateursCache.filter(u => u.type_compte === 'Staff');
+      const optionsHtml = '<option value="">-- Choisir un employé (S-xxxx) --</option>' +
+        staffMembers.map(s => `<option value="${s.id}">${s.numero_compte} — ${s.nom} ${s.prenom} (${s.role_staff || 'Staff'})</option>`).join('');
+
+      const selMain = document.getElementById('select-staff-compte');
+      const selSwitcher = document.getElementById('select-staff-detail-switcher');
+      if (selMain) {
+        selMain.innerHTML = optionsHtml;
+        selMain.value = selectedStaffId || '';
+      }
+      if (selSwitcher) {
+        selSwitcher.innerHTML = optionsHtml;
+        selSwitcher.value = selectedStaffId || '';
+      }
+    }
+
+    window.afficherFicheEmploye = function(staffId, enModeFocus = false) {
+      const s = utilisateursCache.find(u => String(u.id) === String(staffId) && u.type_compte === 'Staff');
+      const detailPanel = document.getElementById('staff-detail-panel');
+      const overviewWrapper = document.getElementById('admin-overview-wrapper');
+      const btnBack = document.getElementById('btn-back-admin-list');
+
+      if (!s) {
+        selectedStaffId = null;
+        staffFocusMode = false;
+        if (detailPanel) detailPanel.style.display = 'none';
+        if (overviewWrapper) overviewWrapper.style.display = 'block';
+        if (btnBack) btnBack.style.display = 'none';
+        remplirSelectsEmployes();
+        return;
+      }
+
+      selectedStaffId = String(s.id);
+      staffFocusMode = Boolean(enModeFocus);
+
+      if (overviewWrapper) {
+        overviewWrapper.style.display = staffFocusMode ? 'none' : 'block';
+      }
+      if (btnBack) {
+        btnBack.style.display = staffFocusMode ? 'inline-flex' : 'none';
+      }
+      if (detailPanel) {
+        detailPanel.style.display = 'block';
+      }
+
+      document.getElementById('staff-detail-title').textContent =
+        `Informations personnelles — ${s.numero_compte} (${s.prenom} ${s.nom})`;
+
+      document.getElementById('staff-summary-box').innerHTML = `
+        <div class="profile-item"><small>Numéro de compte</small><strong>${s.numero_compte || '-'}</strong></div>
+        <div class="profile-item"><small>Identité</small><strong>${s.prenom || ''} ${s.nom || ''}</strong></div>
+        <div class="profile-item"><small>Date de naissance</small><strong>${formatDate(s.date_naissance)}</strong></div>
+        <div class="profile-item"><small>Téléphone</small><strong>${s.telephone || '-'}</strong></div>
+        <div class="profile-item"><small>E-mail</small><strong>${s.email || '-'}</strong></div>
+        <div class="profile-item"><small>Rôle & Statut</small><strong>${s.role_staff || 'Staff'} • ${s.statut || 'Ouvert'}</strong></div>
+      `;
+
+      document.getElementById('edit-staff-id').value = s.id;
+      document.getElementById('stf-numero').value = s.numero_compte || '';
+      document.getElementById('stf-statut').value = s.statut || 'Ouvert';
+      document.getElementById('stf-nom').value = s.nom || '';
+      document.getElementById('stf-prenom').value = s.prenom || '';
+      document.getElementById('stf-naissance').value = s.date_naissance || '';
+      document.getElementById('stf-telephone').value = s.telephone || '';
+      document.getElementById('stf-email').value = s.email || '';
+      document.getElementById('stf-role').value = s.role_staff || 'Employé';
+
+      if (hasIllegal) {
+        document.getElementById('stf-acces-illegal').value = s.acces_illegal || 'Non Autorisé';
+      }
+
+      remplirSelectsEmployes();
+      if (staffFocusMode) {
+        detailPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+
+    window.quitterModeFocusEmploye = function() {
+      staffFocusMode = false;
+      const overviewWrapper = document.getElementById('admin-overview-wrapper');
+      const btnBack = document.getElementById('btn-back-admin-list');
+      if (overviewWrapper) overviewWrapper.style.display = 'block';
+      if (btnBack) btnBack.style.display = 'none';
+      if (selectedStaffId) {
+        afficherFicheEmploye(selectedStaffId, false);
+      }
+    };
+
+    document.getElementById('select-staff-compte').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) {
+        afficherFicheEmploye(null, false);
+        return;
+      }
+      afficherFicheEmploye(val, false);
+    });
+
+    document.getElementById('select-staff-detail-switcher').addEventListener('change', (e) => {
+      const val = e.target.value;
+      if (!val) {
+        afficherFicheEmploye(null, false);
+        return;
+      }
+      afficherFicheEmploye(val, staffFocusMode);
+    });
+
+    document.getElementById('btn-back-admin-list').addEventListener('click', () => {
+      quitterModeFocusEmploye();
+    });
+
+    document.getElementById('btn-close-staff-panel').addEventListener('click', () => {
+      afficherFicheEmploye(null, false);
+    });
+
+    document.getElementById('form-edit-staff-full').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const staffId = document.getElementById('edit-staff-id').value;
+      if (!staffId) return;
+
+      const ancienStaff = utilisateursCache.find(u => String(u.id) === String(staffId));
+      const nouveauNumero = document.getElementById('stf-numero').value.trim();
+
+      const payload = {
+        numero_compte: nouveauNumero,
+        statut: document.getElementById('stf-statut').value,
+        nom: document.getElementById('stf-nom').value.trim(),
+        prenom: document.getElementById('stf-prenom').value.trim(),
+        date_naissance: document.getElementById('stf-naissance').value,
+        telephone: document.getElementById('stf-telephone').value.trim(),
+        email: document.getElementById('stf-email').value.trim(),
+        role_staff: document.getElementById('stf-role').value
+      };
+
+      if (hasIllegal) {
+        payload.acces_illegal = document.getElementById('stf-acces-illegal').value;
+      }
+
+      const client = verifierDbPret();
+      const { error } = await client.from('utilisateurs').update(payload).eq('id', staffId);
+
+      if (error) {
+        afficherAlerte('Erreur modification employé : ' + error.message, 'error');
+        return;
+      }
+
+      if (ancienStaff?.numero_compte && nouveauNumero && ancienStaff.numero_compte !== nouveauNumero) {
+        await client.from('gestion_prets')
+          .update({ numero_compte: nouveauNumero })
+          .eq('numero_compte', ancienStaff.numero_compte);
+      }
+
+      if (String(staffId) === String(currentStaff.id)) {
+        Object.assign(currentStaff, payload);
+        hasIllegal = currentStaff.acces_illegal === 'Autorisé';
+        document.getElementById('header-staff-info').innerHTML =
+          `<strong>${currentStaff.numero_compte}</strong> • ${currentStaff.prenom} ${currentStaff.nom} (${currentStaff.role_staff || 'Staff'})` +
+          (hasIllegal ? ' • <span style="color:var(--warning);font-weight:700;">Accès illégal</span>' : '');
+        appliquerVisibiliteIllegale();
+      }
+
+      afficherAlerte(`Informations de ${payload.prenom} ${payload.nom} (${payload.numero_compte}) enregistrées.`, 'success');
+      await chargerDonneesGlobales();
+      rendreMonCompte();
+      await rendreAdministrations();
+      if (selectedStaffId) {
+        afficherFicheEmploye(selectedStaffId, staffFocusMode);
+      }
+      if (hasIllegal) {
+        await rendreBlanchiment();
+      }
+    });
+
     async function rendreAdministrations() {
       const client = verifierDbPret();
 
@@ -1318,6 +1597,8 @@
           `<option value="${u.id}">${u.numero_compte} — ${u.nom} ${u.prenom} (${u.type_compte} • ${u.acces_illegal})</option>`
         ).join('');
       }
+
+      remplirSelectsEmployes();
 
       const staffMembers = utilisateursCache.filter(u => u.type_compte === 'Staff');
       document.getElementById('tbody-staff-list').innerHTML = staffMembers.map(s => {
@@ -1409,6 +1690,9 @@
       await chargerDonneesGlobales();
       rendreMonCompte();
       await rendreAdministrations();
+      if (selectedStaffId) {
+        afficherFicheEmploye(selectedStaffId, staffFocusMode);
+      }
       if (hasIllegal) {
         await rendreBlanchiment();
       }
@@ -1450,21 +1734,13 @@
       }
       afficherAlerte('Rôle staff mis à jour.', 'success');
       await chargerDonneesGlobales();
+      if (selectedStaffId && String(selectedStaffId) === String(staffId)) {
+        afficherFicheEmploye(selectedStaffId, staffFocusMode);
+      }
     };
 
-    window.modifierInfosStaff = async function(staffId) {
-      const s = utilisateursCache.find(u => u.id === staffId);
-      if (!s) return;
-      const nouveauTel = prompt('Nouveau téléphone :', s.telephone || '');
-      if (nouveauTel === null) return;
-      const { error } = await verifierDbPret().from('utilisateurs').update({ telephone: nouveauTel.trim() }).eq('id', staffId);
-      if (error) {
-        afficherAlerte('Erreur modification employé : ' + error.message, 'error');
-        return;
-      }
-      afficherAlerte('Informations de l’employé mises à jour.', 'success');
-      await chargerDonneesGlobales();
-      await rendreAdministrations();
+    window.modifierInfosStaff = function(staffId) {
+      afficherFicheEmploye(staffId, true);
     };
 
     window.payerSalaireStaff = async function(staffId) {
