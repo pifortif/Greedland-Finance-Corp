@@ -1248,17 +1248,22 @@
       }
 
       delete dureeRestanteParPret[p.id];
-      afficherAlerte(
-        `Remboursement anticipé de ${formatEuro(versement)} enregistré. Facture ${numFacture} générée.`,
-        'success'
-      );
       await chargerDonneesGlobales();
       rendreGestionClient();
       const pretMaj = pretsCache.find(item => String(item.id) === String(p.id));
-      if (pretMaj && pretMaj.statut === 'En cours') {
-        selectionnerPretOperation(p.id);
-      } else {
+
+      if (!pretMaj || pretMaj.statut === 'Terminé' || (parseFloat(pretMaj.restant_du) || 0) <= 0) {
         document.getElementById('loan-ops-controls').style.display = 'none';
+        afficherAlerte(
+          `Remboursement de ${formatEuro(versement)} enregistré (Facture ${numFacture}). Prêt clôturé !`,
+          'success'
+        );
+      } else {
+        afficherAlerte(
+          `Remboursement anticipé de ${formatEuro(versement)} enregistré. Facture ${numFacture} générée.`,
+          'success'
+        );
+        selectionnerPretOperation(p.id);
       }
       await rendreAdministrations();
     });
