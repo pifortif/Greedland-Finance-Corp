@@ -825,8 +825,20 @@
       };
     }
 
-    function genererNumeroDemande() {
-      return `DEM-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    async function genererNumeroDemande() {
+      const db = verifierDbPret();
+      for (let i = 0; i < 20; i++) {
+        const candidate = `P-${Math.floor(1000 + Math.random() * 9000)}`;
+        const { data } = await db
+          .from('gestion_prets')
+          .select('numero_demande')
+          .eq('numero_demande', candidate)
+          .limit(1);
+        if (!data || data.length === 0) {
+          return candidate;
+        }
+      }
+      return `P-${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
     function genererNumeroFactureAleatoire(prefixe) {
@@ -908,7 +920,7 @@
       const totalDu = montant + coutPret + coutAssurance;
 
       const { error } = await verifierDbPret().from('gestion_prets').insert([{
-        numero_demande: genererNumeroDemande(),
+        numero_demande: await genererNumeroDemande(),
         numero_compte: currentStaff.numero_compte,
         nom_offre: offre.nom_pret || offre.nom_offre || 'Prêt',
         montant_souhaite: montant,
