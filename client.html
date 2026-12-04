@@ -191,8 +191,20 @@
       return `<span class="status-pill status-pending">${statut || 'En attente'}</span>`;
     }
 
-    function genererNumeroDemande() {
-      return `DEM-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    async function genererNumeroDemande() {
+      const db = verifierDbPret();
+      for (let i = 0; i < 20; i++) {
+        const candidate = `P-${Math.floor(1000 + Math.random() * 9000)}`;
+        const { data } = await db
+          .from('gestion_prets')
+          .select('numero_demande')
+          .eq('numero_demande', candidate)
+          .limit(1);
+        if (!data || data.length === 0) {
+          return candidate;
+        }
+      }
+      return `P-${Math.floor(1000 + Math.random() * 9000)}`;
     }
 
     document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
@@ -258,7 +270,6 @@
       const staffList = staffRes.data || [];
       const facturesClient = facturesRes.data || [];
 
-      // 1. Si un conseiller est explicitement renseigné sur le profil client
       const refConseiller =
         currentClient.conseiller_numero ||
         currentClient.numero_conseiller ||
@@ -274,7 +285,6 @@
           ) || null;
       }
 
-      // 2. Sinon, conseiller ayant traité le dernier dossier du client via les factures
       if (!conseillerAttitre && facturesClient.length && staffList.length) {
         for (const fac of facturesClient) {
           const codeEmp = fac.numero_employe || fac.numero_employe_payeur;
@@ -288,7 +298,6 @@
         }
       }
 
-      // 3. Sinon, conseiller actif par défaut
       if (!conseillerAttitre && staffList.length) {
         conseillerAttitre =
           staffList.find((s) => (s.role_staff || '').toLowerCase().includes('employ')) ||
@@ -443,7 +452,7 @@
 
       const { error } = await verifierDbPret().from('gestion_prets').insert([
         {
-          numero_demande: genererNumeroDemande(),
+          numero_demande: await genererNumeroDemande(),
           numero_compte: currentClient.numero_compte,
           nom_offre: offre.nom_pret || offre.nom_offre || 'Prêt',
           montant_souhaite: montant,
