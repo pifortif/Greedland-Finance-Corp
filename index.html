@@ -51,8 +51,8 @@
           </label>
           <input type="range" id="range-duree" min="1" max="365" step="1" value="30">
           <div class="bounds">
-            <span id="min-duree">0 mois</span>
-            <span id="max-duree">0 mois</span>
+            <span id="min-duree">0 jours</span>
+            <span id="max-duree">0 jours</span>
           </div>
         </div>
 
@@ -168,8 +168,8 @@
 
       if (minMontantEl) minMontantEl.textContent = formaterEntierLocal(minM);
       if (maxMontantEl) maxMontantEl.textContent = formaterEntierLocal(maxM);
-      if (minDureeEl) minDureeEl.textContent = `${minD} mois`;
-      if (maxDureeEl) maxDureeEl.textContent = `${maxD} mois`;
+      if (minDureeEl) minDureeEl.textContent = `${minD} jours`;
+      if (maxDureeEl) maxDureeEl.textContent = `${maxD} jours`;
 
       const tauxInt = Number(offre.taux_interet) || 0;
       const tauxAss = Number(offre.taux_assurance) || 0;
