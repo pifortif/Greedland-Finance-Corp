@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Greedland Finance Corp. | Espace Client</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="api.js"></script>
+</head>
+<body>
+
+  <header>
+    <a href="index.html" class="logo">GREEDLAND <span>FINANCE CORP.</span></a>
+    <div class="staff-header-right">
+      <div class="staff-badge-role" id="header-client-info">Chargement...</div>
+      <button type="button" class="btn-secondary" id="btn-logout">Déconnexion</button>
+    </div>
+  </header>
+
+  <main id="client-main" style="display: none;">
+    <div id="alert-box" class="alert-box"></div>
+
+    <!-- Navigation Espace Client -->
+    <nav class="staff-nav">
+      <button type="button" class="nav-tab-btn active" data-section="mes-prets">Mes prêts & Demande</button>
+      <button type="button" class="nav-tab-btn" data-section="mes-infos">Mes informations personnelles</button>
+    </nav>
+
+    <!-- =========================================================
+         1. MES PRÊTS & NOUVELLE DEMANDE
+         ========================================================= -->
+    <section id="sec-mes-prets" class="card">
+      <div class="section-title">
+        <h1>Espace Client — Mes Prêts</h1>
+      </div>
+
+      <!-- Synthèse & Conseiller attitré -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <small>Prêts en cours</small>
+          <strong id="kpi-prets-encours">0</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Demandes en attente</small>
+          <strong id="kpi-prets-attente">0</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Total reste à payer</small>
+          <strong id="kpi-reste-payer">0,00 €</strong>
+        </div>
+      </div>
+
+      <!-- Coordonnées du conseiller -->
+      <div class="action-box" style="margin-top: 0; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 0.8rem;">Mon conseiller dédié</h2>
+        <div class="profile-summary-grid" id="conseiller-box" style="margin-bottom: 0;"></div>
+      </div>
+
+      <!-- Faire une demande de prêt -->
+      <div class="action-box" style="margin-top: 0; margin-bottom: 1.8rem;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Faire une demande de prêt</h2>
+        <form id="form-client-loan">
+          <div class="control-group">
+            <label for="client-loan-offre">Offre de prêt</label>
+            <select id="client-loan-offre" required></select>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="client-loan-montant">Montant souhaité (€)</label>
+              <input type="number" id="client-loan-montant" required min="100" step="50" value="5000">
+              <small id="client-loan-montant-bounds" style="color: var(--text-muted); display: block; margin-top: 0.3rem;"></small>
+            </div>
+
+            <div class="control-group">
+              <label for="client-loan-duree">Durée souhaitée (jours)</label>
+              <input type="number" id="client-loan-duree" required min="1" step="1" value="15">
+              <small id="client-loan-duree-bounds" style="color: var(--text-muted); display: block; margin-top: 0.3rem;"></small>
+            </div>
+          </div>
+
+          <div class="account-badge-info" id="client-loan-preview">
+            Simulation : Total dû <strong>0,00 €</strong> — Mensualité <strong>0,00 € / jour</strong>
+          </div>
+
+          <button type="submit" class="btn-primary" style="width: 100%;">Envoyer ma demande de prêt</button>
+        </form>
+      </div>
+
+      <!-- Tableau des prêts : En cours, En attente, Refusé -->
+      <h2 style="font-size: 1.2rem; margin-bottom: 0.8rem;">Suivi de mes prêts (En cours, En attente, Refusés)</h2>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>N° Demande / Offre</th>
+              <th>Montant emprunté</th>
+              <th>Total dû</th>
+              <th>Reste à payer</th>
+              <th>Mensualité</th>
+              <th>Durée</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-client-prets"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         2. MES INFORMATIONS PERSONNELLES
+         ========================================================= -->
+    <section id="sec-mes-infos" class="card" style="display: none;">
+      <div class="section-title">
+        <h1>Mes informations personnelles</h1>
+      </div>
+
+      <div class="profile-summary-grid" id="client-profile-summary"></div>
+
+      <div class="action-box" style="margin-top: 0;">
+        <h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Modifier mes coordonnées</h2>
+        <form id="form-client-infos">
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="info-numero">Numéro de compte</label>
+              <input type="text" id="info-numero" disabled>
+            </div>
+            <div class="control-group">
+              <label for="info-statut">Statut du compte</label>
+              <input type="text" id="info-statut" disabled>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="info-nom">Nom</label>
+              <input type="text" id="info-nom" required>
+            </div>
+            <div class="control-group">
+              <label for="info-prenom">Prénom</label>
+              <input type="text" id="info-prenom" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="control-group">
+              <label for="info-naissance">Date de naissance</label>
+              <input type="date" id="info-naissance" required>
+            </div>
+            <div class="control-group">
+              <label for="info-telephone">Téléphone</label>
+              <input type="tel" id="info-telephone" required>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="info-email">Adresse e-mail</label>
+            <input type="email" id="info-email" required>
+          </div>
+
+          <button type="submit" class="btn-primary">Enregistrer mes modifications</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentClient = null;
+    let offresCache = [];
+    let pretsClientCache = [];
+    let conseillerAttitre = null;
+
+    const alertBox = document.getElementById('alert-box');
+
+    function afficherAlerte(msg, type = 'success') {
+      alertBox.textContent = msg;
+      alertBox.className = `alert-box alert-${type}`;
+      alertBox.style.display = 'block';
+    }
+
+    function pillStatut(statut) {
+      const s = (statut || '').toLowerCase();
+      if (s.includes('cours') || s.includes('ouvert') || s.includes('valid') || s.includes('termin')) {
+        return `<span class="status-pill status-ok">${statut}</span>`;
+      }
+      if (s.includes('refus') || s.includes('ferm') || s.includes('annul')) {
+        return `<span class="status-pill status-ko">${statut}</span>`;
+      }
+      return `<span class="status-pill status-pending">${statut || 'En attente'}</span>`;
+    }
+
+    function genererNumeroDemande() {
+      return `DEM-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    }
+
+    document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.section;
+        document.querySelectorAll('.nav-tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('main > section').forEach((sec) => {
+          sec.style.display = sec.id === `sec-${target}` ? 'block' : 'none';
+        });
+      });
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', deconnexion);
+
+    (async () => {
+      const profil = await getUtilisateurConnecte();
+      if (!profil || profil.type_compte !== 'Client' || profil.statut === 'Fermé') {
+        window.location.href = 'auth.html';
+        return;
+      }
+
+      currentClient = profil;
+      document.getElementById('client-main').style.display = 'block';
+      majHeaderClient();
+
+      await chargerDonneesClient();
+      remplirSelectOffres();
+      rendreMesInfos();
+      rendreConseiller();
+      rendreMesPrets();
+    })();
+
+    function majHeaderClient() {
+      document.getElementById('header-client-info').innerHTML =
+        `<strong>${currentClient.numero_compte}</strong> • ${currentClient.prenom} ${currentClient.nom} (${currentClient.statut})`;
+    }
+
+    async function chargerDonneesClient() {
+      const db = verifierDbPret();
+
+      const [offresRes, pretsRes, staffRes, facturesRes] = await Promise.all([
+        db.from('offres').select('*').order('montant_min', { ascending: true }),
+        db.from('gestion_prets')
+          .select('*')
+          .eq('numero_compte', currentClient.numero_compte)
+          .order('date_demande', { ascending: false }),
+        db.from('utilisateurs')
+          .select('id, numero_compte, nom, prenom, telephone, email, role_staff, statut')
+          .eq('type_compte', 'Staff')
+          .eq('statut', 'Ouvert')
+          .order('nom', { ascending: true }),
+        db.from('facture')
+          .select('numero_employe, numero_employe_payeur, date')
+          .eq('numero_client', currentClient.numero_compte)
+          .order('date', { ascending: false })
+          .limit(10)
+      ]);
+
+      offresCache = offresRes.data || [];
+      pretsClientCache = pretsRes.data || [];
+
+      const staffList = staffRes.data || [];
+      const facturesClient = facturesRes.data || [];
+
+      // 1. Si un conseiller est explicitement renseigné sur le profil client
+      const refConseiller =
+        currentClient.conseiller_numero ||
+        currentClient.numero_conseiller ||
+        currentClient.conseiller_id ||
+        null;
+
+      if (refConseiller && staffList.length) {
+        conseillerAttitre =
+          staffList.find(
+            (s) =>
+              String(s.numero_compte) === String(refConseiller) ||
+              String(s.id) === String(refConseiller)
+          ) || null;
+      }
+
+      // 2. Sinon, conseiller ayant traité le dernier dossier du client via les factures
+      if (!conseillerAttitre && facturesClient.length && staffList.length) {
+        for (const fac of facturesClient) {
+          const codeEmp = fac.numero_employe || fac.numero_employe_payeur;
+          if (codeEmp) {
+            const match = staffList.find((s) => s.numero_compte === codeEmp);
+            if (match) {
+              conseillerAttitre = match;
+              break;
+            }
+          }
+        }
+      }
+
+      // 3. Sinon, conseiller actif par défaut
+      if (!conseillerAttitre && staffList.length) {
+        conseillerAttitre =
+          staffList.find((s) => (s.role_staff || '').toLowerCase().includes('employ')) ||
+          staffList[0];
+      }
+    }
+
+    function rendreConseiller() {
+      const box = document.getElementById('conseiller-box');
+      if (!conseillerAttitre) {
+        box.innerHTML = `
+          <div class="profile-item" style="grid-column: 1 / -1;">
+            <small>Conseiller</small>
+            <strong>Aucun conseiller disponible pour le moment.</strong>
+          </div>
+        `;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="profile-item">
+          <small>Nom & Prénom</small>
+          <strong>${conseillerAttitre.prenom || ''} ${conseillerAttitre.nom || ''}</strong>
+        </div>
+        <div class="profile-item">
+          <small>Téléphone</small>
+          <strong>${conseillerAttitre.telephone || 'Non renseigné'}</strong>
+        </div>
+        <div class="profile-item">
+          <small>E-mail</small>
+          <strong>${conseillerAttitre.email || 'Non renseigné'}</strong>
+        </div>
+      `;
+    }
+
+    function getOffreSelectionnee() {
+      const val = document.getElementById('client-loan-offre').value;
+      return (
+        offresCache.find((o) => String(o.id ?? o.nom_pret ?? o.nom_offre) === String(val)) ||
+        offresCache[0] || {
+          nom_pret: 'Prêt standard',
+          taux_interet: 5,
+          taux_assurance: 1,
+          montant_min: 100,
+          montant_max: 100000,
+          duree_min_jours: 1,
+          duree_max_jours: 365
+        }
+      );
+    }
+
+    function remplirSelectOffres() {
+      const select = document.getElementById('client-loan-offre');
+      select.innerHTML = offresCache.length
+        ? offresCache
+            .map((o) => {
+              const nom = o.nom_pret || o.nom_offre || 'Offre';
+              const val = o.id ?? nom;
+              return `<option value="${val}">${nom} (Intérêts ${o.taux_interet ?? 0}% / Assurance ${o.taux_assurance ?? 0}%)</option>`;
+            })
+            .join('')
+        : '<option value="standard">Prêt standard (Intérêts 5% / Assurance 1%)</option>';
+
+      appliquerBornesOffreClient();
+      updateClientLoanPreview();
+    }
+
+    function appliquerBornesOffreClient() {
+      const offre = getOffreSelectionnee();
+      const inputMontant = document.getElementById('client-loan-montant');
+      const inputDuree = document.getElementById('client-loan-duree');
+
+      const minM = Math.max(100, Number(offre.montant_min) || 100);
+      const maxM = Math.max(minM, Number(offre.montant_max) || 100000);
+      const minD = Math.max(1, parseInt(offre.duree_min_jours ?? 1, 10) || 1);
+      const maxD = Math.max(minD, parseInt(offre.duree_max_jours ?? offre.duree_max ?? 365, 10) || 365);
+
+      inputMontant.min = String(minM);
+      inputMontant.max = String(maxM);
+      let mVal = Number(inputMontant.value) || minM;
+      if (mVal < minM) mVal = minM;
+      if (mVal > maxM) mVal = maxM;
+      inputMontant.value = String(mVal);
+
+      inputDuree.min = String(minD);
+      inputDuree.max = String(maxD);
+      let dVal = parseInt(inputDuree.value, 10) || minD;
+      if (dVal < minD) dVal = minD;
+      if (dVal > maxD) dVal = maxD;
+      inputDuree.value = String(dVal);
+
+      document.getElementById('client-loan-montant-bounds').textContent =
+        `Autorisé : de ${formatEuro(minM)} à ${formatEuro(maxM)}`;
+      document.getElementById('client-loan-duree-bounds').textContent =
+        `Autorisé : de ${minD} à ${maxD} jours`;
+    }
+
+    function updateClientLoanPreview() {
+      const offre = getOffreSelectionnee();
+      const montant = Math.max(0, parseFloat(document.getElementById('client-loan-montant').value) || 0);
+      const duree = Math.max(1, parseInt(document.getElementById('client-loan-duree').value, 10) || 1);
+
+      const coutInterets = montant * ((parseFloat(offre.taux_interet) || 0) / 100);
+      const coutAssurance = montant * ((parseFloat(offre.taux_assurance) || 0) / 100);
+      const totalDu = montant + coutInterets + coutAssurance;
+      const mensualiteJour = totalDu / duree;
+
+      document.getElementById('client-loan-preview').innerHTML =
+        `Simulation : Total dû <strong>${formatEuro(totalDu)}</strong> — Mensualité <strong>${formatEuro(mensualiteJour)} / jour</strong> (${duree} ${duree > 1 ? 'jours' : 'jour'})`;
+    }
+
+    document.getElementById('client-loan-offre').addEventListener('change', () => {
+      appliquerBornesOffreClient();
+      updateClientLoanPreview();
+    });
+
+    document.getElementById('client-loan-montant').addEventListener('input', updateClientLoanPreview);
+    document.getElementById('client-loan-duree').addEventListener('input', updateClientLoanPreview);
+
+    document.getElementById('form-client-loan').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (currentClient.statut !== 'Ouvert') {
+        afficherAlerte('Votre compte doit être validé (statut Ouvert) avant de pouvoir demander un prêt.', 'error');
+        return;
+      }
+
+      const offre = getOffreSelectionnee();
+      const montant = parseFloat(document.getElementById('client-loan-montant').value);
+      const duree = Math.max(1, parseInt(document.getElementById('client-loan-duree').value, 10));
+
+      const minM = Math.max(100, Number(offre.montant_min) || 100);
+      const maxM = Math.max(minM, Number(offre.montant_max) || 100000);
+      const minD = Math.max(1, parseInt(offre.duree_min_jours ?? 1, 10) || 1);
+      const maxD = Math.max(minD, parseInt(offre.duree_max_jours ?? offre.duree_max ?? 365, 10) || 365);
+
+      if (montant < minM || montant > maxM) {
+        afficherAlerte(`Le montant doit être compris entre ${formatEuro(minM)} et ${formatEuro(maxM)}.`, 'error');
+        return;
+      }
+
+      if (duree < minD || duree > maxD) {
+        afficherAlerte(`La durée doit être comprise entre ${minD} et ${maxD} jours.`, 'error');
+        return;
+      }
+
+      const tauxInteret = parseFloat(offre.taux_interet) || 0;
+      const tauxAssurance = parseFloat(offre.taux_assurance) || 0;
+      const coutPret = montant * (tauxInteret / 100);
+      const coutAssurance = montant * (tauxAssurance / 100);
+      const totalDu = montant + coutPret + coutAssurance;
+
+      const { error } = await verifierDbPret().from('gestion_prets').insert([
+        {
+          numero_demande: genererNumeroDemande(),
+          numero_compte: currentClient.numero_compte,
+          nom_offre: offre.nom_pret || offre.nom_offre || 'Prêt',
+          montant_souhaite: montant,
+          duree_souhaitee_jours: duree,
+          taux_interet: tauxInteret,
+          taux_assurance: tauxAssurance,
+          montant_total_du: totalDu,
+          cout_pret: coutPret,
+          cout_assurance: coutAssurance,
+          restant_du: totalDu,
+          statut: 'En attente'
+        }
+      ]);
+
+      if (error) {
+        afficherAlerte('Erreur lors de l’envoi de la demande : ' + error.message, 'error');
+        return;
+      }
+
+      afficherAlerte('Votre demande de prêt a bien été envoyée (statut : En attente).', 'success');
+      await chargerDonneesClient();
+      rendreMesPrets();
+    });
+
+    function rendreMesPrets() {
+      const statutsVisibles = ['En cours', 'En attente', 'Refusé'];
+      const pretsFiltres = pretsClientCache.filter((p) => statutsVisibles.includes(p.statut));
+
+      const enCours = pretsClientCache.filter((p) => p.statut === 'En cours');
+      const enAttente = pretsClientCache.filter((p) => p.statut === 'En attente');
+
+      const totalResteAPayer = enCours.reduce(
+        (acc, p) => acc + (parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0),
+        0
+      );
+
+      document.getElementById('kpi-prets-encours').textContent = enCours.length;
+      document.getElementById('kpi-prets-attente').textContent = enAttente.length;
+      document.getElementById('kpi-reste-payer').textContent = formatEuro(totalResteAPayer);
+
+      const tbody = document.getElementById('tbody-client-prets');
+      tbody.innerHTML = pretsFiltres.length
+        ? pretsFiltres
+            .map((p) => {
+              const totalDu = parseFloat(p.montant_total_du ?? 0) || 0;
+              const resteAPayer =
+                p.statut === 'Refusé'
+                  ? 0
+                  : parseFloat(p.restant_du ?? p.montant_total_du ?? 0) || 0;
+              const dureeJours = Math.max(1, parseInt(p.duree_souhaitee_jours ?? 1, 10) || 1);
+              const mensualiteJour =
+                p.statut === 'Refusé'
+                  ? 0
+                  : (resteAPayer > 0 ? resteAPayer : totalDu) / dureeJours;
+
+              return `
+                <tr>
+                  <td><strong>${p.numero_demande || '-'}</strong> • ${p.nom_offre || '-'}</td>
+                  <td>${formatEuro(p.montant_souhaite)}</td>
+                  <td>${formatEuro(totalDu)}</td>
+                  <td><strong>${p.statut === 'Refusé' ? '-' : formatEuro(resteAPayer)}</strong></td>
+                  <td><strong>${p.statut === 'Refusé' ? '-' : `${formatEuro(mensualiteJour)} / jour`}</strong></td>
+                  <td>${dureeJours} ${dureeJours > 1 ? 'jours' : 'jour'}</td>
+                  <td>${pillStatut(p.statut)}</td>
+                </tr>
+              `;
+            })
+            .join('')
+        : '<tr><td colspan="7" style="color:var(--text-muted);">Aucun prêt en cours, en attente ou refusé.</td></tr>';
+    }
+
+    function rendreMesInfos() {
+      document.getElementById('client-profile-summary').innerHTML = `
+        <div class="profile-item"><small>Numéro de compte</small><strong>${currentClient.numero_compte}</strong></div>
+        <div class="profile-item"><small>Nom & Prénom</small><strong>${currentClient.prenom} ${currentClient.nom}</strong></div>
+        <div class="profile-item"><small>Date de naissance</small><strong>${formatDate(currentClient.date_naissance)}</strong></div>
+        <div class="profile-item"><small>Téléphone</small><strong>${currentClient.telephone || '-'}</strong></div>
+        <div class="profile-item"><small>E-mail</small><strong>${currentClient.email || '-'}</strong></div>
+        <div class="profile-item"><small>Statut du compte</small><strong>${currentClient.statut}</strong></div>
+      `;
+
+      document.getElementById('info-numero').value = currentClient.numero_compte || '';
+      document.getElementById('info-statut').value = currentClient.statut || '';
+      document.getElementById('info-nom').value = currentClient.nom || '';
+      document.getElementById('info-prenom').value = currentClient.prenom || '';
+      document.getElementById('info-naissance').value = currentClient.date_naissance || '';
+      document.getElementById('info-telephone').value = currentClient.telephone || '';
+      document.getElementById('info-email').value = currentClient.email || '';
+    }
+
+    document.getElementById('form-client-infos').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const payload = {
+        nom: document.getElementById('info-nom').value.trim(),
+        prenom: document.getElementById('info-prenom').value.trim(),
+        date_naissance: document.getElementById('info-naissance').value,
+        telephone: document.getElementById('info-telephone').value.trim(),
+        email: document.getElementById('info-email').value.trim()
+      };
+
+      const { error } = await verifierDbPret()
+        .from('utilisateurs')
+        .update(payload)
+        .eq('id', currentClient.id);
+
+      if (error) {
+        afficherAlerte('Erreur lors de la mise à jour de vos informations : ' + error.message, 'error');
+        return;
+      }
+
+      Object.assign(currentClient, payload);
+      majHeaderClient();
+      rendreMesInfos();
+      afficherAlerte('Vos informations personnelles ont bien été enregistrées.', 'success');
+    });
+  </script>
+</body>
+</html>
